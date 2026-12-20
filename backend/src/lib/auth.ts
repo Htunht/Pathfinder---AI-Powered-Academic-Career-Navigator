@@ -10,5 +10,5 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: false,
   },
-   trustedOrigins: ["http://localhost:5173"],
+   trustedOrigins: [process.env.FRONTEND_URL || "http://localhost:5173"],
 });

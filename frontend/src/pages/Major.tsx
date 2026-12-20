@@ -2,30 +2,22 @@ import { useState, useMemo } from "react";
 import {
   Search,
   X,
-  BookOpen,
-  Briefcase,
-  Star,
   Info,
   Clock,
   Home,
-  FlaskConical,
   HardHat,
-  Radio,
   Zap,
   Cpu,
   Settings,
   Bot,
-  Flame,
-  Pickaxe,
-  Scissors,
-  Compass,
 } from "lucide-react";
-import { Button } from "../components/ui/button";
 import MajorDetailsHub from "../components/MajorDetailsHub";
+import { usePreferences } from "@/contexts/PreferencesContext";
 
 interface MajorItem {
   id: number;
   name: string;
+  myanmarName: string;
   category: "Engineering" | "Architecture";
   description: string;
   difficulty: number; // Out of 5
@@ -42,8 +34,9 @@ interface MajorItem {
 const MAJORS: MajorItem[] = [
   {
     id: 1,
-    name: "ဗိသုကာပညာ",
-    category: "Architecture",
+    name: "Architecture",
+    myanmarName: "ဗိသုကာပညာ",
+    category: "Engineering",
     description: "အဆောက်အအုံများနှင့် ပတ်ဝန်းကျင်ဆိုင်ရာ ဒီဇိုင်းများ ရေးဆွဲခြင်းဆိုင်ရာ အနုပညာနှင့် သိပ္ပံပညာရပ်ကို အဓိကထားသည်။ ကျောင်းသားများသည် နေရာလွတ်ဒီဇိုင်း၊ မြို့ပြစီမံကိန်း၊ ဗိသုကာသမိုင်းနှင့် ရေရှည်တည်တံ့သော အဆောက်အအုံနည်းပညာများကို သင်ယူရသည်။",
     difficulty: 4.8,
     duration: "၅ နှစ်",
@@ -69,7 +62,8 @@ const MAJORS: MajorItem[] = [
   },
   {
     id: 3,
-    name: "မြို့ပြအင်ဂျင်နီယာ",
+    name: "Civil Engineering",
+    myanmarName: "မြို့ပြအင်ဂျင်နီယာ",
     category: "Engineering",
     description: "လမ်းများ၊ တံတားများနှင့် ဆည်များကဲ့သို့သော အခြေခံအဆောက်အအုံများအပါအဝင် ရုပ်ပိုင်းဆိုင်ရာနှင့် သဘာဝပတ်ဝန်းကျင် တည်ဆောက်မှုများကို ဒီဇိုင်းဆွဲခြင်း၊ တည်ဆောက်ခြင်းနှင့် ထိန်းသိမ်းခြင်းတို့ကို လုပ်ဆောင်သည်။",
     difficulty: 4.5,
@@ -96,7 +90,8 @@ const MAJORS: MajorItem[] = [
   },
   {
     id: 5,
-    name: "လျှပ်စစ်စွမ်းအား အင်ဂျင်နီယာ",
+    name: "Electrical Power Engineering",
+    myanmarName: "လျှပ်စစ်စွမ်းအား အင်ဂျင်နီယာ",
     category: "Engineering",
     description: "လျှပ်စစ်စွမ်းအား ဓာတ်အားပေးစနစ် ဘေးကင်းရေးနှင့် ပြန်လည်ပြည့်ဖြိုးမြဲစွမ်းအင်များကို အဓိကထား၍ လျှပ်စစ်စွမ်းအင် ထုတ်လုပ်ခြင်း၊ ပို့လွှတ်ခြင်း၊ ဖြန့်ဖြူးခြင်းနှင့် အသုံးပြုခြင်းတို့ကို လေ့လာသည်။",
     difficulty: 4.6,
@@ -122,7 +117,8 @@ const MAJORS: MajorItem[] = [
   },
   {
     id: 6,
-    name: "အီလက်ထရောနစ်အင်ဂျင်နီယာ",
+    name: "Electronic Engineering",
+    myanmarName: "အီလက်ထရောနစ်အင်ဂျင်နီယာ",
     category: "Engineering",
     description: "အလိုအလျောက်စနစ်နှင့် လူသုံးကုန်အီလက်ထရောနစ်ပစ္စည်းများတွင် အသုံးပြုသည့် အီလက်ထရောနစ်ပတ်လမ်းများ၊ ဆီမီးကွန်ဒက်တာ ကိရိယာများ၊ မြှုပ်နှံစနစ်များ (Embedded Systems) နှင့် မိုက်ခရိုပရိုဆက်ဆာများကို အဓိကထားလေ့လာသည်။",
     difficulty: 4.7,
@@ -147,7 +143,8 @@ const MAJORS: MajorItem[] = [
   },
   {
     id: 7,
-    name: "ကွန်ပျူတာအင်ဂျင်နီယာနှင့် သတင်းအချက်အလက်နည်းပညာ",
+    name: "Computer Engineering & Information Technology",
+    myanmarName: "ကွန်ပျူတာအင်ဂျင်နီယာနှင့် သတင်းအချက်အလက်နည်းပညာ",
     category: "Engineering",
     description: "ကွန်ပျူတာ ဟာ့ဒ်ဝဲလ်၊ ဆော့ဖ်ဝဲလ်စနစ်များနှင့် သတင်းအချက်အလက်နည်းပညာရပ်များကို ပေါင်းစပ်လေ့လာသည်။ ကျောင်းသားများသည် ဒေတာစီမံခန့်ခွဲမှု၊ ကွန်ပျူတာကွန်ရက်များ၊ ဆော့ဖ်ဝဲလ်အင်ဂျင်နီယာပညာ၊ ဆိုက်ဘာလုံခြုံရေးနှင့် ဝဘ်နည်းပညာများကို သင်ယူရသည်။",
     difficulty: 4.8,
@@ -174,7 +171,8 @@ const MAJORS: MajorItem[] = [
   },
   {
     id: 8,
-    name: "စက်မှုအင်ဂျင်နီယာ",
+    name: "Mechanical Engineering",
+    myanmarName: "စက်မှုအင်ဂျင်နီယာ",
     category: "Engineering",
     description: "စက်မှုနှင့် အပူစွမ်းအင်သုံးစနစ်များ၏ ဒီဇိုင်း၊ ခွဲခြမ်းစိတ်ဖြာမှု၊ ထုတ်လုပ်မှုနှင့် ထိန်းသိမ်းမှုတို့ကို အဓိကထားသည့် အကျယ်ပြန့်ဆုံးသော နယ်ပယ်တစ်ခုဖြစ်သည်။",
     difficulty: 4.7,
@@ -200,7 +198,8 @@ const MAJORS: MajorItem[] = [
   },
   {
     id: 9,
-    name: "မက္ကာထရောနစ်အင်ဂျင်နီယာ",
+    name: "Mechatronics Engineering",
+    myanmarName: "မက္ကာထရောနစ်အင်ဂျင်နီယာ",
     category: "Engineering",
     description: "အလိုအလျောက်စနစ်နှင့် စက်ရုပ်စက်ပစ္စည်းများကို ဒီဇိုင်းဆွဲရန် စက်မှုအင်ဂျင်နီယာ၊ အီလက်ထရောနစ်၊ ကွန်ပျူတာအင်ဂျင်နီယာနှင့် ထိန်းချုပ်မှုစနစ်များကို ပေါင်းစပ်ထားသော နယ်ပယ်တစ်ခု ဖြစ်သည်။",
     difficulty: 4.8,
@@ -224,7 +223,9 @@ const MAJORS: MajorItem[] = [
     activitiesPhotos: ["/images/tech_lab_activity.png"],
     careerRoadmap: ["Year 1: Basic Electronics & Mechanical CAD", "Year 2: Digital Systems & Microcontrollers", "Year 3: Sensors and Actuators & Dynamics", "Year 4: Robotics & Automation (PLC)", "Year 5: Robotic Prototype Graduation Project"]
   }
-];const getCategoryStyles = (category: "Engineering" | "Architecture") => {
+];
+
+const getCategoryStyles = (category: "Engineering" | "Architecture") => {
   switch (category) {
     case "Engineering":
       return {
@@ -250,13 +251,7 @@ const MAJORS: MajorItem[] = [
   }
 };
 
-const getCategoryColorStyles = (isActive: boolean) => {
-  if (isActive) {
-    return "border-green-500 bg-green-50 text-green-700 shadow-[0_4px_0_#15803d]";
-  } else {
-    return "bg-white border-slate-200 text-slate-500 hover:text-slate-800 hover:-translate-y-0.5 hover:shadow-[0_4px_0_#cbd5e1] shadow-[0_3px_0_#cbd5e1]";
-  }
-};
+
 
 const getDifficultyDetails = (difficulty: number) => {
   if (difficulty >= 4.5) {
@@ -278,22 +273,21 @@ const getDifficultyDetails = (difficulty: number) => {
 };
 
 export default function Major() {
+  const { t } = usePreferences();
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedMajor, setSelectedMajor] = useState<MajorItem | null>(null);
 
   const filteredMajors = useMemo(() => {
     return MAJORS.filter((major) => {
-      const matchesSearch =
+      return (
         major.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        major.myanmarName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         major.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
         major.courses.some(c => c.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        major.jobs.some(j => j.toLowerCase().includes(searchTerm.toLowerCase()));
-      const matchesCategory =
-        selectedCategory === "All" || major.category === selectedCategory;
-      return matchesSearch && matchesCategory;
+        major.jobs.some(j => j.toLowerCase().includes(searchTerm.toLowerCase()))
+      );
     });
-  }, [searchTerm, selectedCategory]);
+  }, [searchTerm]);
 
   return (
     <div className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-8 py-8 flex flex-col gap-6 md:gap-8">
@@ -302,10 +296,10 @@ export default function Major() {
       <div className="relative rounded-3xl overflow-hidden bg-white border-2 border-slate-200 p-6 md:p-8 flex flex-col gap-4 shadow-[0_6px_0_#cbd5e1]">
         <div className="space-y-1.5 max-w-2xl">
           <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-800">
-            ပညာရေး မေဂျာများနှင့် ဌာနများ 🎓
+            {t.majors.title}
           </h1>
           <p className="text-sm font-semibold text-slate-500 leading-relaxed">
-            ပညာရေးဌာနများနှင့် မေဂျာများ၏ ခြုံငုံသုံးသပ်ချက်။ အောက်ပါကဏ္ဍတစ်ခုကို ရွေးချယ်ပါ သို့မဟုတ် သင်တန်းများနှင့် အသက်မွေးဝမ်းကျောင်းများကို ရှာဖွေပါ။
+            {t.majors.desc}
           </p>
         </div>
 
@@ -315,7 +309,7 @@ export default function Major() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
             <input
               type="text"
-              placeholder="မေဂျာ၊ သင်တန်း သို့မဟုတ် အလုပ်များဖြင့် ရှာဖွေပါ..."
+              placeholder={t.majors.searchPlaceholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full h-12 pl-10 pr-10 rounded-2xl border-2 border-slate-200 bg-white text-sm placeholder:text-slate-400 outline-none focus:border-green-500 focus:shadow-[0_3px_0_#15803d] transition-all shadow-[0_3px_0_#cbd5e1]"
@@ -332,42 +326,11 @@ export default function Major() {
           
           <div className="flex items-center gap-2 text-xs font-bold text-slate-500 bg-slate-50 border-2 border-slate-200 px-4 h-12 rounded-2xl shrink-0 w-full sm:w-auto justify-center font-mono">
             <Clock className="size-4 text-green-500" />
-            <span>၅ နှစ်သင်တန်း ဘွဲ့ဒီဂရီများ</span>
+            <span>{t.majors.durationBadge}</span>
           </div>
         </div>
       </div>
 
-      {/* Visual Category Selection Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {[
-          { id: "All", name: "မေဂျာအားလုံး", desc: "အားလုံးကို ကြည့်ရန်", count: MAJORS.length, color: "slate", icon: Compass },
-          { id: "Engineering", name: "အင်ဂျင်နီယာ", desc: "ဒီဇိုင်းနှင့် တည်ဆောက်ရေး", count: MAJORS.filter(m => m.category === "Engineering").length, color: "blue", icon: Cpu },
-          { id: "Architecture", name: "ဗိသုကာ", desc: "နေရာလွတ် ဒီဇိုင်းပုံစံများ", count: MAJORS.filter(m => m.category === "Architecture").length, color: "purple", icon: Home },
-        ].map((cat) => {
-          const isActive = selectedCategory === cat.id;
-          const colorStyles = getCategoryColorStyles(isActive);
-          return (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`p-5 rounded-3xl border-2 text-left flex flex-col justify-between gap-4 transition-all duration-150 cursor-pointer select-none active:translate-y-1 active:shadow-none ${colorStyles}`}
-            >
-              <div className="flex items-center justify-between w-full">
-                <div className={`p-2.5 rounded-2xl bg-white border-2 border-slate-100 text-slate-500 shadow-none ${isActive ? "text-green-600 border-green-200 bg-green-55" : ""}`}>
-                  <cat.icon className="size-5" />
-                </div>
-                <span className={`text-[10px] font-mono font-bold border px-2 py-0.5 rounded-full ${isActive ? "bg-green-100 border-green-300 text-green-700" : "bg-slate-100 border-slate-200 text-slate-500"}`}>
-                  {cat.count}
-                </span>
-              </div>
-              <div>
-                <h3 className="font-black text-slate-800 text-base tracking-tight">{cat.name}</h3>
-                <p className="text-xs font-bold text-slate-400 mt-1 line-clamp-1">{cat.desc}</p>
-              </div>
-            </button>
-          );
-        })}
-      </div>
 
       {/* Grid List */}
       {filteredMajors.length > 0 ? (
@@ -390,7 +353,7 @@ export default function Major() {
                 <div className="flex-1 min-w-0 space-y-2 w-full">
                   <div className="flex items-center justify-between gap-2">
                     <span className={`text-[9px] font-black tracking-wider uppercase px-2.5 py-0.5 rounded-full border ${styles.bg} ${styles.text}`}>
-                      {major.category === "Engineering" ? "အင်ဂျင်နီယာ" : "ဗိသုကာ"}
+                      {major.category === "Engineering" ? t.majors.engineering : t.majors.architecture}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono font-black hidden sm:inline">
                       {major.duration}
@@ -400,6 +363,9 @@ export default function Major() {
                   <h3 className="font-black text-sm md:text-base text-slate-800 tracking-tight group-hover:text-green-600 transition-colors truncate">
                     {major.name}
                   </h3>
+                  <p className="text-sm text-slate-500 mt-1 font-myanmar">
+                    {major.myanmarName}
+                  </p>
 
                   {/* Badges / Stats (Only visible on desktop/tablet) */}
                   <div className="hidden sm:flex items-center gap-1.5 pt-2 border-t border-slate-100 text-[10px] text-slate-400 font-mono font-bold">
@@ -426,9 +392,9 @@ export default function Major() {
       ) : (
         <div className="py-16 text-center flex flex-col items-center gap-3 border-2 border-slate-200 rounded-3xl bg-white shadow-[0_4px_0_#e2e8f0]">
           <Info className="size-10 text-slate-400" />
-          <h3 className="font-black text-lg text-slate-800">ရှာမတွေ့ပါ ❌</h3>
+          <h3 className="font-black text-lg text-slate-800">{t.majors.emptyTitle}</h3>
           <p className="text-sm font-semibold text-slate-500 max-w-xs">
-            "{searchTerm}" နှင့် ကိုက်ညီသော ဌာန သို့မဟုတ် မေဂျာ မရှိပါ။ ထပ်မံ ကြိုးစားရှာဖွေကြည့်ပါ။
+            "{searchTerm}" {t.majors.emptyDesc}
           </p>
         </div>
       )}
@@ -436,7 +402,7 @@ export default function Major() {
       {/* Detail Modal */}
       {selectedMajor && (
         <MajorDetailsHub
-          major={selectedMajor as any}
+          major={selectedMajor}
           onClose={() => setSelectedMajor(null)}
         />
       )}

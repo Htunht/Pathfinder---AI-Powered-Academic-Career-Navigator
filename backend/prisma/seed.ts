@@ -1,4 +1,22 @@
+import { readFileSync } from "node:fs";
 import prisma from "../src/lib/prisma";
+
+interface CutoffRecord {
+  academicYear: string;
+  isOfficial?: boolean;
+  note?: string;
+  marks: Record<string, number>;
+}
+
+interface CutoffsFile {
+  university: string;
+  latestAcademicYear: string;
+  records: CutoffRecord[];
+}
+
+const cutoffsConfig = JSON.parse(
+  readFileSync(new URL("./data/cutoffs.json", import.meta.url), "utf8")
+) as CutoffsFile;
 
 const majorsData = [
   {
@@ -79,7 +97,7 @@ const majorsData = [
     "myanmarName": "မက္ကာထရိုနစ်အင်ဂျင်နီယာ",
     "cutoffMark": 240,
     "category": "Tech & Electronics",
-    "description": "စက်မှုအင်ဂျင်နီယာပညာ၊ အီလက်ထရောနစ်နှင့် ကွန်ပျူတာထိန်းချုပ်မှုစနစ်များကို ပေါင်းစပ်ထားသော စက်ရုပ်နည်းပညာနှင့် အလိုအလျောက်ထိန်းချုပ်မှုစနစ်များဆိုင်ရာ နวัตกรรมဘာသာရပ် ဖြစ်သည်။",
+    "description": "စက်မှုအင်ဂျင်နီယာပညာ၊ အီလက်ထရောနစ်နှင့် ကွန်ပျူတာထိန်းချုပ်မှုစနစ်များကို ပေါင်းစပ်ထားသော စက်ရုပ်နည်းပညာနှင့် အလိုအလျောက်ထိန်းချုပ်မှုစနစ်များဆိုင်ရာ ဆန်းသစ်တီထွင်မှုဘာသာရပ် ဖြစ်သည်။",
     "topSkills": ["Robotics & Automation", "PLC Programming", "Control Systems", "Sensor Technology"],
     "seniorTips": "Hardware နဲ့ Software နှီးနွှယ်နေတဲ့ ဘာသာရပ်ဖြစ်လို့ နှစ်ခုစလုံးကို ဟန်ချက်ညီညီ လေ့လာပါ။ Robot တွေ ကိုယ်တိုင် တည်ဆောက်ပြီး စမ်းသပ်ကြည့်ပါ။",
     "activitiesPhotos": ["/images/tech_lab_activity.png"],
@@ -88,18 +106,81 @@ const majorsData = [
 ];
 
 async function main() {
-  console.log("Start seeding majors...");
+  console.log("Start seeding majors and yearly cutoffs (upsert mode)...");
 
-  // 1. Clear existing major records to prevent duplicate key issues
-  await prisma.major.deleteMany();
-  console.log("Cleared existing majors table.");
+  const latestRecord =
+    cutoffsConfig.records.find((r) => r.academicYear === cutoffsConfig.latestAcademicYear) ??
+    cutoffsConfig.records[cutoffsConfig.records.length - 1];
 
-  // 2. Bulk insert data
-  await prisma.major.createMany({
-    data: majorsData,
-  });
+  const majorIdByCode = new Map<string, number>();
 
-  console.log("Successfully seeded 7 academic majors.");
+  for (const majorData of majorsData) {
+    const latestMark = latestRecord?.marks[majorData.majorCode] ?? majorData.cutoffMark;
+
+    const major = await prisma.major.upsert({
+      where: { majorCode: majorData.majorCode },
+      update: {
+        name: majorData.name,
+        myanmarName: majorData.myanmarName,
+        cutoffMark: latestMark,
+        category: majorData.category,
+        description: majorData.description,
+        topSkills: majorData.topSkills,
+        seniorTips: majorData.seniorTips,
+        activitiesPhotos: majorData.activitiesPhotos,
+        careerRoadmap: majorData.careerRoadmap,
+      },
+      create: {
+        ...majorData,
+        cutoffMark: latestMark,
+      },
+    });
+
+    majorIdByCode.set(major.majorCode, major.id);
+  }
+
+  let cutoffCount = 0;
+  for (const record of cutoffsConfig.records) {
+    for (const [majorCode, cutoffMark] of Object.entries(record.marks)) {
+      const majorId = majorIdByCode.get(majorCode);
+      if (!majorId) {
+        console.warn(`Skipping unknown majorCode "${majorCode}" for ${record.academicYear}`);
+        continue;
+      }
+
+      if (!Number.isInteger(cutoffMark) || cutoffMark < 0 || cutoffMark > 400) {
+        throw new Error(`Invalid cutoff mark ${cutoffMark} for ${majorCode} (${record.academicYear})`);
+      }
+
+      await prisma.majorCutoff.upsert({
+        where: {
+          majorId_academicYear_university: {
+            majorId,
+            academicYear: record.academicYear,
+            university: cutoffsConfig.university,
+          },
+        },
+        update: {
+          cutoffMark,
+          isOfficial: record.isOfficial ?? true,
+          note: record.note ?? null,
+        },
+        create: {
+          majorId,
+          academicYear: record.academicYear,
+          university: cutoffsConfig.university,
+          cutoffMark,
+          isOfficial: record.isOfficial ?? true,
+          note: record.note ?? null,
+        },
+      });
+      cutoffCount++;
+    }
+  }
+
+  console.log(
+    `Successfully upserted ${majorsData.length} majors and ${cutoffCount} cutoff records (latest: ${cutoffsConfig.latestAcademicYear}).`
+  );
 }
 
 main()

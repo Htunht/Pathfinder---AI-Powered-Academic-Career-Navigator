@@ -4,13 +4,15 @@ import { auth } from "./lib/auth";
 import cors from "cors";
 import prisma from "./lib/prisma";
 import matchRoute from "./routes/matchRoute";
+import chatRoute from "./routes/chatRoute";
 
 const app = express();
 
 // 1. CORS — must be first
+const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: frontendUrl,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "Cookie"],
     credentials: true,
@@ -88,6 +90,16 @@ app.get("/api/user/marks", async (req, res) => {
   }
 });
 
+const parseOptionalMark = (value: unknown): { valid: true; value: number | null } | { valid: false } => {
+  if (value === undefined || value === null) {
+    return { valid: true, value: null };
+  }
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 100) {
+    return { valid: false };
+  }
+  return { valid: true, value };
+};
+
 // POST user matriculation marks
 app.post("/api/user/marks", async (req, res) => {
   try {
@@ -97,16 +109,26 @@ app.post("/api/user/marks", async (req, res) => {
       return;
     }
 
-    const { english, math, physics, chemistry } = req.body;
+    const { english, math, physics, chemistry } = req.body ?? {};
+    const parsedEnglish = parseOptionalMark(english);
+    const parsedMath = parseOptionalMark(math);
+    const parsedPhysics = parseOptionalMark(physics);
+    const parsedChemistry = parseOptionalMark(chemistry);
+
+    if (!parsedEnglish.valid || !parsedMath.valid || !parsedPhysics.valid || !parsedChemistry.valid) {
+      res.status(400).json({ error: "Marks must be integers between 0 and 100, or null." });
+      return;
+    }
+
     const userId = session.user.id;
 
     await prisma.user.update({
       where: { id: userId },
       data: {
-        englishMark: english !== undefined && english !== null ? english : null,
-        mathMark: math !== undefined && math !== null ? math : null,
-        physicsMark: physics !== undefined && physics !== null ? physics : null,
-        chemistryMark: chemistry !== undefined && chemistry !== null ? chemistry : null,
+        englishMark: parsedEnglish.value,
+        mathMark: parsedMath.value,
+        physicsMark: parsedPhysics.value,
+        chemistryMark: parsedChemistry.value,
       },
     });
 
@@ -117,8 +139,9 @@ app.post("/api/user/marks", async (req, res) => {
   }
 });
 
-// Matchmaking Recommendations Route
+// Matchmaking Recommendations & AI Mentor Chat Routes
 app.use("/api", matchRoute);
+app.use("/api", chatRoute);
 
 // 6. 404 fallback
 app.use((req: express.Request, res: express.Response) => {

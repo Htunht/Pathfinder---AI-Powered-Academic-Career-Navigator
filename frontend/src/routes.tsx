@@ -5,6 +5,7 @@ import MajorTest from "@/pages/MajorTest";
 import Major from "@/pages/Major";
 import Career from "@/pages/Career";
 import Mentorship from "@/pages/Mentorship";
+import Resources from "@/pages/Resources";
 import SignupPage from "./components/auth/signup-form";
 import LoginPage from "./components/auth/login-form";
 
@@ -18,6 +19,7 @@ export const router = createBrowserRouter([
       { path: "major", element: <Major /> },
       { path: "career", element: <Career /> },
       { path: "mentorship", element: <Mentorship /> },
+      { path: "resources", element: <Resources /> },
       // Catch-all redirect
       { path: "*", element: <Navigate to="/" replace /> },
     ],

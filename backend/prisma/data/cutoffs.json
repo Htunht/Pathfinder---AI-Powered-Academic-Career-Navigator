@@ -1,0 +1,20 @@
+{
+  "university": "နည်းပညာတက္ကသိုလ်(မှော်ဘီ)",
+  "latestAcademicYear": "2025-2026",
+  "records": [
+    {
+      "academicYear": "2025-2026",
+      "isOfficial": true,
+      "note": "တရားဝင် ဝင်ခွင့်အနိမ့်ဆုံးရမှတ် (EMCP)",
+      "marks": {
+        "CE": 279,
+        "EC": 256,
+        "EP": 254,
+        "ME": 246,
+        "CEIT": 269,
+        "MC": 240,
+        "ARCHI": 275
+      }
+    }
+  ]
+}

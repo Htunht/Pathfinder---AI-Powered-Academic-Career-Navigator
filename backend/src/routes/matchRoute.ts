@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { getRecommendations } from "../controllers/matchController";
+import { getMajors, getRecommendations } from "../controllers/matchController";
 
 const router = Router();
 
+router.get("/majors", getMajors);
 router.post("/recommendations", getRecommendations);
 
 export default router;

@@ -1,12 +1,45 @@
 import { useState, useEffect } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { ClipboardList, ArrowRight, RotateCcw, ArrowLeft } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import { usePreferences } from "@/contexts/PreferencesContext";
 import QuizAssessment from "../components/QuizAssessment";
 import MajorDetailsHub from "../components/MajorDetailsHub";
 
 
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const DEFAULT_UNIVERSITY = "နည်းပညာတက္ကသိုလ်(မှော်ဘီ)";
+const DEFAULT_REFERENCE_YEAR = "2025-2026";
+const SAFE_MARGIN = 5;
+const BORDERLINE_MARGIN = 10;
+
+type AdmissionStatus = "SAFE" | "BORDERLINE" | "STRETCH";
+
+interface CutoffSummary {
+  academicYear: string;
+  university: string;
+  cutoffMark: number;
+  isOfficial: boolean;
+  note: string | null;
+}
+
+const evaluateAdmissionStatus = (
+  totalScore: number,
+  referenceCutoff: number
+): { admissionStatus: AdmissionStatus; scoreDiff: number; isEligible: boolean } => {
+  const scoreDiff = totalScore - referenceCutoff;
+  if (scoreDiff >= SAFE_MARGIN) {
+    return { admissionStatus: "SAFE", scoreDiff, isEligible: true };
+  }
+  if (scoreDiff >= -BORDERLINE_MARGIN) {
+    return { admissionStatus: "BORDERLINE", scoreDiff, isEligible: true };
+  }
+  return { admissionStatus: "STRETCH", scoreDiff, isEligible: false };
+};
+
+const formatDiffBadge = (diff: number) => (diff >= 0 ? `+${diff}` : `${diff}`);
 
 const MATCH_INFO = {
   TECH: {
@@ -16,11 +49,18 @@ const MATCH_INFO = {
     careers: ["ဆော့ဖ်ဝဲလ် ဗိသုကာပညာရှင် (Software Architect)", "စက်ရုပ်နှင့် အလိုအလျောက်စနစ် အင်ဂျင်နီယာ (Robotics & Automation Engineer)", "ကွန်ပျူတာစနစ် အင်ဂျင်နီယာ (Computer Systems Engineer)"],
     color: "bg-blue-600 dark:bg-blue-500",
   },
+  ARCHITECTURE: {
+    title: "ဗိသုကာပညာနှင့် ဒီဇိုင်း",
+    description: "သင်သည် အမြင်အာရုံဆိုင်ရာ အလှအပ၊ အလင်းအမှောင်၊ နေရာလွတ်အချိုးအစားနှင့် တီထွင်ဖန်တီးမှုရှိသော ပတ်ဝန်းကျင်ဒီဇိုင်းများကို သဘာဝကျကျ ခံစားနိုင်သူဖြစ်သည်။",
+    majors: ["ဗိသုကာပညာ"],
+    careers: ["ဗိသုကာပညာရှင် (Architect)", "အတွင်းပိုင်း ဒီဇိုင်းပညာရှင် (Interior Designer)", "မြို့ပြစီမံကိန်း ရေးဆွဲသူ (Urban Planner)"],
+    color: "bg-pink-600 dark:bg-pink-500",
+  },
   INFRASTRUCTURE: {
-    title: "မြို့ပြ အခြေခံအဆောက်အအုံနှင့် ဗိသုကာပညာ",
-    description: "သင်သည် အဆောက်အအုံပုံစံကြမ်းများ၊ တည်ဆောက်ပုံ ခိုင်ခံ့မှုတွက်ချက်မှုများ၊ ဒဏ်ခံနိုင်ရည်နှင့် ပတ်ဝန်းကျင်ဆိုင်ရာ ဒီဇိုင်းများအပေါ် စိတ်ဝင်စားသူဖြစ်သည်။",
-    majors: ["မြို့ပြအင်ဂျင်နီယာ", "စက်မှုအင်ဂျင်နီယာ", "ဗိသုကာပညာ"],
-    careers: ["ပရောဂျက် ဗိသုကာပညာရှင် (Project Architect)", "တည်ဆောက်ရေး အင်ဂျင်နီယာ (Structural Engineer)", "ဘူမိနည်းပညာ လေ့လာဆန်းစစ်သူ (Geotechnical Analyst)"],
+    title: "မြို့ပြ အခြေခံအဆောက်အအုံနှင့် စက်မှု",
+    description: "သင်သည် လက်တွေ့ကျသော တည်ဆောက်မှု၊ အဆောက်အအုံပုံစံကြမ်းများ၊ ခိုင်ခံ့မှုတွက်ချက်မှုနှင့် စက်ပစ္စည်းယန္တရားများအပေါ် စိတ်ဝင်စားသူဖြစ်သည်။",
+    majors: ["မြို့ပြအင်ဂျင်နီယာ", "စက်မှုအင်ဂျင်နီယာ"],
+    careers: ["တည်ဆောက်ရေး အင်ဂျင်နီယာ (Structural Engineer)", "စက်မှုဒီဇိုင်း အင်ဂျင်နီယာ (Mechanical Engineer)", "ဘူမိနည်းပညာ လေ့လာဆန်းစစ်သူ (Geotechnical Analyst)"],
     color: "bg-purple-600 dark:bg-purple-500",
   },
   ENERGY: {
@@ -126,7 +166,7 @@ const FALLBACK_MAJORS = [
     myanmarName: "မက္ကာထရိုနစ်အင်ဂျင်နီယာ",
     cutoffMark: 240,
     category: "Tech & Electronics",
-    description: "စက်မှုအင်ဂျင်နီယာပညာ၊ အီလက်ထရောနစ်နှင့် ကွန်ပျူတာထိန်းချုပ်မှုစနစ်များကို ပေါင်းစပ်ထားသော စက်ရုပ်နည်းပညာနှင့် အလိုအလျောက်ထိန်းချုပ်မှုစနစ်များဆိုင်ရာ နวัตกรรมဘာသာရပ် ဖြစ်သည်။",
+    description: "စက်မှုအင်ဂျင်နီယာပညာ၊ အီလက်ထရောနစ်နှင့် ကွန်ပျူတာထိန်းချုပ်မှုစနစ်များကို ပေါင်းစပ်ထားသော စက်ရုပ်နည်းပညာနှင့် အလိုအလျောက်ထိန်းချုပ်မှုစနစ်များဆိုင်ရာ ဆန်းသစ်တီထွင်မှုဘာသာရပ် ဖြစ်သည်။",
     topSkills: ["Robotics & Automation", "PLC Programming", "Control Systems", "Sensor Technology"],
     seniorTips: "Hardware နဲ့ Software နှီးနွှယ်နေတဲ့ ဘာသာရပ်ဖြစ်လို့ နှစ်ခုစလုံးကို ဟန်ချက်ညီညီ လေ့လာပါ။ Robot တွေ ကိုယ်တိုင် တည်ဆောက်ပြီး စမ်းသပ်ကြည့်ပါ။",
     activitiesPhotos: ["/images/tech_lab_activity.png"],
@@ -143,6 +183,11 @@ interface BackendMajor {
   category: string;
   isEligible: boolean;
   isRecommended: boolean;
+  admissionStatus?: AdmissionStatus;
+  scoreDiff?: number;
+  latestCutoff?: CutoffSummary;
+  cutoffHistory?: CutoffSummary[];
+  cutoffRange?: { min: number; max: number };
   description: string;
   topSkills: string[];
   seniorTips: string;
@@ -150,68 +195,244 @@ interface BackendMajor {
   careerRoadmap: string[];
 }
 
+const RELATED_MAJORS: Record<string, string[]> = {
+  CE: ["ME", "ARCHI", "EP", "MC"],
+  ARCHI: ["CE", "ME", "CEIT"],
+  CEIT: ["EC", "MC", "EP"],
+  EC: ["MC", "EP", "CEIT"],
+  EP: ["MC", "ME", "EC"],
+  ME: ["MC", "EP", "CE"],
+  MC: ["ME", "EC", "EP"],
+};
+
+interface AlternativeGuidanceMajor {
+  majorCode: string;
+  name: string;
+  myanmarName: string;
+  cutoffMark: number;
+  scoreDiff: number;
+  admissionStatus: AdmissionStatus;
+  sameCategory: boolean;
+}
+
+interface AlternativeGuidance {
+  hasMissedInterest: boolean;
+  missedMajors: {
+    majorCode: string;
+    name: string;
+    myanmarName: string;
+    cutoffMark: number;
+    scoreDiff: number;
+  }[];
+  suggestedAlternatives: AlternativeGuidanceMajor[];
+  message: string;
+}
+
+const buildAlternativeGuidance = (
+  totalScore: number,
+  matches: BackendMajor[],
+  referenceYear: string
+): AlternativeGuidance => {
+  const missed = matches
+    .filter((m) => m.isRecommended && (m.admissionStatus ?? (m.isEligible ? "SAFE" : "STRETCH")) === "STRETCH")
+    .sort((a, b) => (b.latestCutoff?.cutoffMark ?? b.cutoffMark) - (a.latestCutoff?.cutoffMark ?? a.cutoffMark));
+
+  if (missed.length === 0) {
+    return {
+      hasMissedInterest: false,
+      missedMajors: [],
+      suggestedAlternatives: [],
+      message: "",
+    };
+  }
+
+  const eligiblePool = matches.filter(
+    (m) => (m.admissionStatus ?? (m.isEligible ? "SAFE" : "STRETCH")) !== "STRETCH"
+  );
+  const pickedCodes = new Set<string>();
+  const suggested: AlternativeGuidanceMajor[] = [];
+
+  const pushIfEligible = (candidate: BackendMajor, sameCategory: boolean) => {
+    if (pickedCodes.has(candidate.majorCode) || suggested.length >= 2) return;
+    pickedCodes.add(candidate.majorCode);
+    const cutoffMark = candidate.latestCutoff?.cutoffMark ?? candidate.cutoffMark;
+    suggested.push({
+      majorCode: candidate.majorCode,
+      name: candidate.name,
+      myanmarName: candidate.myanmarName,
+      cutoffMark,
+      scoreDiff: candidate.scoreDiff ?? totalScore - cutoffMark,
+      admissionStatus: candidate.admissionStatus ?? (candidate.isEligible ? "SAFE" : "STRETCH"),
+      sameCategory,
+    });
+  };
+
+  for (const m of eligiblePool
+    .filter((c) => c.isRecommended)
+    .sort((a, b) => (b.latestCutoff?.cutoffMark ?? b.cutoffMark) - (a.latestCutoff?.cutoffMark ?? a.cutoffMark))) {
+    pushIfEligible(m, true);
+  }
+
+  for (const missedMajor of missed) {
+    const relatedCodes = RELATED_MAJORS[missedMajor.majorCode] ?? [];
+    for (const code of relatedCodes) {
+      const candidate = eligiblePool.find((c) => c.majorCode === code);
+      if (candidate) pushIfEligible(candidate, candidate.isRecommended);
+    }
+  }
+
+  for (const m of [...eligiblePool].sort(
+    (a, b) => (b.latestCutoff?.cutoffMark ?? b.cutoffMark) - (a.latestCutoff?.cutoffMark ?? a.cutoffMark)
+  )) {
+    pushIfEligible(m, m.isRecommended);
+  }
+
+  const missedNames = missed
+    .map((m) => `${m.myanmarName} (${m.majorCode} — ${m.latestCutoff?.cutoffMark ?? m.cutoffMark})`)
+    .join("၊ ");
+  const highestMissed = missed[0];
+  const gap = Math.abs(
+    highestMissed.scoreDiff ?? totalScore - (highestMissed.latestCutoff?.cutoffMark ?? highestMissed.cutoffMark)
+  );
+
+  let message: string;
+  if (suggested.length > 0) {
+    const altNames = suggested
+      .map((s) => `${s.myanmarName} (${s.majorCode} — ${s.cutoffMark})`)
+      .join("၊ ");
+    message = `သင်သည် ${missedNames} ကို ဝါသနာပါသော်လည်း ယခု EMCP ရမှတ် (${totalScore}) သည် ${referenceYear} ပညာသင်နှစ် ဝင်ခွင့်အမှတ်ထက် ${gap} မှတ်အထိ နိမ့်နေပါသည်။ ဒါပေမယ့် အလားတူ သင်နှင့် ကိုက်ညီမှုရှိနိုင်မည့် မေဂျာအဖြစ် ${altNames} ကို ရွေးချယ်လေ့လာနိုင်ပါသည်။`;
+  } else {
+    const closest = [...matches].sort(
+      (a, b) => (a.latestCutoff?.cutoffMark ?? a.cutoffMark) - (b.latestCutoff?.cutoffMark ?? b.cutoffMark)
+    )[0];
+    message = closest
+      ? `သင်သည် ${missedNames} ကို ဝါသနာပါသော်လည်း ယခု EMCP ရမှတ် (${totalScore}) သည် ${referenceYear} ပညာသင်နှစ် ဝင်ခွင့်အမှတ်များအောက် နိမ့်နေပါသည်။ လက်ရှိတွင် အနီးစပ်ဆုံး ရွေးချယ်နိုင်မည့် မေဂျာမှာ ${closest.myanmarName} (${closest.majorCode} — ${closest.latestCutoff?.cutoffMark ?? closest.cutoffMark}) ဖြစ်ပြီး နှစ်စဉ် ဝင်ခွင့်အမှတ် အပြောင်းအလဲရှိနိုင်သလို အခြားတက္ကသိုလ်/ကျောင်းခွဲများကိုလည်း ထည့်သွင်းစဉ်းစားနိုင်ပါသည်။`
+      : `သင်သည် ${missedNames} ကို ဝါသနာပါသော်လည်း ယခု EMCP ရမှတ် (${totalScore}) သည် ${referenceYear} ပညာသင်နှစ် ဝင်ခွင့်အမှတ်များအောက် နိမ့်နေပါသည်။`;
+  }
+
+  return {
+    hasMissedInterest: true,
+    missedMajors: missed.map((m) => {
+      const cutoffMark = m.latestCutoff?.cutoffMark ?? m.cutoffMark;
+      return {
+        majorCode: m.majorCode,
+        name: m.name,
+        myanmarName: m.myanmarName,
+        cutoffMark,
+        scoreDiff: m.scoreDiff ?? totalScore - cutoffMark,
+      };
+    }),
+    suggestedAlternatives: suggested,
+    message,
+  };
+};
+
 interface MatchmakingResults {
   topMatches: BackendMajor[];
   otherEligible: BackendMajor[];
   ineligible: BackendMajor[];
   aiInsight?: string;
+  alternativeGuidance?: AlternativeGuidance;
+  referenceYear?: string;
+  university?: string;
 }
 
-const DuolingoCard = ({ major, type, onClick }: { major: BackendMajor; type: "TOP" | "ELIGIBLE" | "LOCKED"; onClick?: () => void }) => {
-  const isLocked = type === "LOCKED";
+const DuolingoCard = ({
+  major,
+  type,
+  referenceYear,
+  onClick,
+}: {
+  major: BackendMajor;
+  type: "TOP" | "ELIGIBLE" | "LOCKED";
+  referenceYear: string;
+  onClick?: () => void;
+}) => {
+  const { t, lang } = usePreferences();
   const isTop = type === "TOP";
+  const status: AdmissionStatus =
+    major.admissionStatus ?? (type === "LOCKED" ? "STRETCH" : "SAFE");
+  const isStretch = status === "STRETCH";
+  const isBorderline = status === "BORDERLINE";
+  const yearLabel = major.latestCutoff?.academicYear || referenceYear;
+  const cutoffValue = major.latestCutoff?.cutoffMark ?? major.cutoffMark;
+  const diffText = typeof major.scoreDiff === "number" ? ` (${formatDiffBadge(major.scoreDiff)})` : "";
 
-  let cardClasses = "";
-  if (isTop) {
+  let cardClasses: string;
+  if (isTop && !isBorderline) {
     cardClasses = "bg-green-500 text-white border-green-600 shadow-[0_6px_0_#15803d]";
-  } else if (isLocked) {
-    cardClasses = "bg-slate-100 text-slate-400 border-slate-200 shadow-[0_6px_0_#cbd5e1] opacity-75";
+  } else if (isTop && isBorderline) {
+    cardClasses = "bg-amber-50 text-slate-800 border-amber-400 shadow-[0_6px_0_#d97706]";
+  } else if (isStretch) {
+    cardClasses = "bg-slate-100 text-slate-500 border-slate-200 shadow-[0_6px_0_#cbd5e1] opacity-85";
+  } else if (isBorderline) {
+    cardClasses = "bg-amber-50/60 text-slate-800 border-amber-300 shadow-[0_6px_0_#fcd34d]";
   } else {
     cardClasses = "bg-white text-slate-800 border-slate-200 shadow-[0_6px_0_#cbd5e1]";
   }
 
+  const isGreenCard = isTop && !isBorderline;
+
+  const statusBadge =
+    status === "SAFE"
+      ? {
+          label: `${t.test.safe}${diffText}`,
+          className: isGreenCard
+            ? "bg-white/20 text-white border-white/40"
+            : "bg-green-50 text-green-700 border-green-200",
+        }
+      : status === "BORDERLINE"
+        ? {
+            label: `${t.test.borderline}${diffText}`,
+            className: "bg-amber-100 text-amber-800 border-amber-300",
+          }
+        : {
+            label: `${t.test.stretch}${diffText}`,
+            className: "bg-slate-200 text-slate-600 border-slate-300",
+          };
+
   return (
     <div onClick={onClick} className={`p-6 border-2 rounded-3xl ${cardClasses} hover:-translate-y-1 transition-all duration-150 flex flex-col justify-between relative overflow-hidden cursor-pointer`}>
       <div>
-        <div className="flex justify-between items-start mb-4">
+        <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
           <span className={`text-[10px] font-black px-3 py-1 uppercase tracking-widest rounded-full border ${
-            isTop 
-              ? "bg-green-600 text-white border-green-700" 
-              : isLocked 
-                ? "bg-slate-200 text-slate-500 border-slate-300" 
+            isGreenCard
+              ? "bg-green-600 text-white border-green-700"
+              : isStretch
+                ? "bg-slate-200 text-slate-600 border-slate-300"
                 : "bg-green-50 text-green-700 border-green-200"
           }`}>
-            {CATEGORY_LABEL_MAP[major.category] || major.category}
+            {lang === "en" ? major.category : CATEGORY_LABEL_MAP[major.category] || major.category}
           </span>
-          <span className={`text-xs font-mono font-bold tracking-wider ${isTop ? "text-green-100" : isLocked ? "text-slate-400" : "text-slate-500"}`}>
-            🏆 REQ: {major.cutoffMark}
+          <span className={`text-xs font-mono font-bold tracking-wider ${isGreenCard ? "text-green-100" : "text-slate-500"}`}>
+            {yearLabel}: {cutoffValue}
           </span>
         </div>
 
-        <h3 className={`text-xl font-black mb-1.5 tracking-tight ${isTop ? "text-white" : isLocked ? "text-slate-400 line-through" : "text-slate-800"}`}>
-          {major.myanmarName}
+        <h3 className={`text-xl font-black mb-1.5 tracking-tight ${isGreenCard ? "text-white" : isStretch ? "text-slate-600" : "text-slate-800"}`}>
+          {lang === "en" ? major.name : major.myanmarName}
         </h3>
-        <p className={`text-xs font-bold tracking-widest uppercase ${isTop ? "text-green-100/90" : "text-slate-400"}`}>
-          {major.name}
+        <p className={`text-xs font-bold tracking-widest uppercase ${isGreenCard ? "text-green-100/90" : "text-slate-400"}`}>
+          {lang === "en" ? major.myanmarName : major.name}
         </p>
       </div>
 
-      {isLocked && (
-        <div className="mt-5 pt-3 border-t border-dashed border-slate-300 text-center">
-          <p className="text-xs font-black text-red-500 uppercase tracking-widest">
-            ဝင်ခွင့်အမှတ် မမီသေးပါ ❌
-          </p>
-        </div>
-      )}
+      <div className={`mt-5 pt-3 border-t border-dashed flex items-center justify-between gap-2 ${isGreenCard ? "border-white/30" : "border-slate-300"}`}>
+        <span className={`text-[11px] font-black px-2.5 py-1 rounded-full border ${statusBadge.className}`}>
+          {statusBadge.label}
+        </span>
+        <span className={`text-[10px] font-bold ${isGreenCard ? "text-green-100" : "text-slate-400"}`}>
+          {t.test.details}
+        </span>
+      </div>
     </div>
   );
 };
 
 export default function MajorTest() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const historyId = searchParams.get("history_id");
-  const [isHistoricalView, setIsHistoricalView] = useState(false);
-  const [historicalRecordDate, setHistoricalRecordDate] = useState("");
+  const { t, lang } = usePreferences();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
 
   const [currentStep, setCurrentStep] = useState<number>(-1); // -1 = landing, -2 = pre-quiz gateway, 0 = quiz, 5 = results
   const [marks, setMarks] = useState({
@@ -221,23 +442,12 @@ export default function MajorTest() {
     chemistry: ""
   });
 
-  const getHistoricalRecord = (id: string) => {
-    try {
-      const historyRaw = localStorage.getItem("pathfinder_history");
-      const historyList = historyRaw ? JSON.parse(historyRaw) : [];
-      return historyList.find((item: any) => item.id === id) || null;
-    } catch (e) {
-      return null;
-    }
-  };
-
   const totalScore = Object.values(marks).reduce((sum, val) => sum + (val === "" ? 0 : parseInt(val, 10)), 0);
-  const scoreToDisplay = isHistoricalView && getHistoricalRecord(historyId || "")
-    ? (getHistoricalRecord(historyId || "")?.totalScore || totalScore)
-    : totalScore;
+  const scoreToDisplay = totalScore;
 
   const [quizScores, setQuizScores] = useState<{
     INFRASTRUCTURE: number;
+    ARCHITECTURE?: number;
     TECH: number;
     ENERGY: number;
   } | null>(null);
@@ -246,12 +456,16 @@ export default function MajorTest() {
   const [backendResults, setBackendResults] = useState<MatchmakingResults | null>(null);
   const [selectedMajor, setSelectedMajor] = useState<BackendMajor | null>(null);
 
+  const effectiveQuizScores = quizScores;
+  const effectiveBackendResults = backendResults;
+  const effectiveStep = currentStep;
+
   const handleQuizComplete = async (scores: NonNullable<typeof quizScores>) => {
     setQuizScores(scores);
     setIsLoading(true);
     
     try {
-      const response = await fetch("http://localhost:3000/api/recommendations", {
+      const response = await fetch(`${API_BASE_URL}/api/recommendations`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -276,57 +490,10 @@ export default function MajorTest() {
     }
   };
 
-  const { data: session } = authClient.useSession();
-  const user = session?.user;
-
-  useEffect(() => {
-    if (historyId) {
-      const record = getHistoricalRecord(historyId);
-      if (record) {
-        setBackendResults(record.results);
-        setQuizScores(record.quizScores);
-        setHistoricalRecordDate(record.date);
-        setIsHistoricalView(true);
-        setCurrentStep(5);
-      }
-    } else {
-      setIsHistoricalView(false);
-      setHistoricalRecordDate("");
-    }
-  }, [historyId]);
-
-  useEffect(() => {
-    if (backendResults && quizScores && !isHistoricalView) {
-      try {
-        const existingHistoryRaw = localStorage.getItem("pathfinder_history");
-        let historyList = existingHistoryRaw ? JSON.parse(existingHistoryRaw) : [];
-        
-        const isDuplicate = historyList.length > 0 && 
-          historyList[0].totalScore === totalScore &&
-          JSON.stringify(historyList[0].quizScores) === JSON.stringify(quizScores) &&
-          historyList[0].results.aiInsight === backendResults.aiInsight;
-          
-        if (!isDuplicate) {
-          const newRecord = {
-            id: Date.now().toString(),
-            date: new Date().toLocaleString("my-MM", { hour12: true }) || new Date().toLocaleString(),
-            totalScore,
-            quizScores,
-            results: backendResults
-          };
-          historyList = [newRecord, ...historyList].slice(0, 5);
-          localStorage.setItem("pathfinder_history", JSON.stringify(historyList));
-        }
-      } catch (e) {
-        console.error("Failed to save history:", e);
-      }
-    }
-  }, [backendResults, quizScores]);
-
   useEffect(() => {
     const fetchMarks = async () => {
       try {
-        const response = await fetch("http://localhost:3000/api/user/marks", {
+        const response = await fetch(`${API_BASE_URL}/api/user/marks`, {
           credentials: "include",
         });
         if (response.ok) {
@@ -352,7 +519,7 @@ export default function MajorTest() {
 
   const saveMarks = async (updatedMarks: typeof marks) => {
     try {
-      await fetch("http://localhost:3000/api/user/marks", {
+      await fetch(`${API_BASE_URL}/api/user/marks`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -398,11 +565,11 @@ export default function MajorTest() {
 
   // Calculate results
   const getResults = () => {
-    if (!quizScores) return [];
-    const total = Object.values(quizScores).reduce((sum, val) => sum + val, 0) || 1;
-    const percentages = Object.keys(quizScores).map((key) => ({
-      category: key as "INFRASTRUCTURE" | "TECH" | "ENERGY",
-      percentage: Math.round((quizScores[key as keyof typeof quizScores] / total) * 100),
+    if (!effectiveQuizScores) return [];
+    const total = Object.values(effectiveQuizScores).reduce<number>((sum, val) => sum + (val ?? 0), 0) || 1;
+    const percentages = Object.keys(effectiveQuizScores).map((key) => ({
+      category: key as "INFRASTRUCTURE" | "ARCHITECTURE" | "TECH" | "ENERGY",
+      percentage: Math.round(((effectiveQuizScores[key as keyof typeof effectiveQuizScores] ?? 0) / total) * 100),
     }));
 
     percentages.sort((a, b) => b.percentage - a.percentage);
@@ -414,27 +581,43 @@ export default function MajorTest() {
   const matchedData = topResult ? MATCH_INFO[topResult.category] : null;
 
   // Local fallback matchmaking results if backend API fails
-  let resultsToDisplay = backendResults;
-  if (!resultsToDisplay && quizScores) {
-    const rawTopCategory = Object.keys(quizScores).reduce((a, b) => 
-      (quizScores[a as keyof typeof quizScores] ?? 0) > (quizScores[b as keyof typeof quizScores] ?? 0) ? a : b
+  let resultsToDisplay = effectiveBackendResults;
+  if (!resultsToDisplay && effectiveQuizScores) {
+    const rawTopCategory = Object.keys(effectiveQuizScores).reduce((a, b) => 
+      (effectiveQuizScores[a as keyof typeof effectiveQuizScores] ?? 0) > (effectiveQuizScores[b as keyof typeof effectiveQuizScores] ?? 0) ? a : b
     );
 
     const categoryMap: { [key: string]: string } = {
       "TECH": "Tech & Electronics",
       "INFRASTRUCTURE": "Infrastructure",
+      "ARCHITECTURE": "Architecture",
       "ENERGY": "Process & Energy"
     };
 
     const topCategory = categoryMap[rawTopCategory] || rawTopCategory;
 
     const matches = FALLBACK_MAJORS.map((major) => {
-      const isEligible = totalScore >= major.cutoffMark;
+      const latestCutoff: CutoffSummary = {
+        academicYear: DEFAULT_REFERENCE_YEAR,
+        university: DEFAULT_UNIVERSITY,
+        cutoffMark: major.cutoffMark,
+        isOfficial: true,
+        note: "တရားဝင် ဝင်ခွင့်အနိမ့်ဆုံးရမှတ် (EMCP)",
+      };
+      const { admissionStatus, scoreDiff, isEligible } = evaluateAdmissionStatus(
+        scoreToDisplay,
+        major.cutoffMark
+      );
       const isRecommended = major.category === topCategory;
       return {
         ...major,
         isEligible,
         isRecommended,
+        admissionStatus,
+        scoreDiff,
+        latestCutoff,
+        cutoffHistory: [latestCutoff],
+        cutoffRange: { min: major.cutoffMark, max: major.cutoffMark },
       };
     });
 
@@ -442,37 +625,30 @@ export default function MajorTest() {
       topMatches: matches.filter((m) => m.isEligible && m.isRecommended),
       otherEligible: matches.filter((m) => m.isEligible && !m.isRecommended),
       ineligible: matches.filter((m) => !m.isEligible),
+      alternativeGuidance: buildAlternativeGuidance(scoreToDisplay, matches, DEFAULT_REFERENCE_YEAR),
+      referenceYear: DEFAULT_REFERENCE_YEAR,
+      university: DEFAULT_UNIVERSITY,
     };
   }
 
-  if (currentStep === 5 && resultsToDisplay) {
-    return (
-      <div className="w-full min-h-[calc(100vh-4rem)] p-4 md:p-8 lg:p-12 bg-slate-50 text-slate-800 flex justify-center items-start animate-in fade-in duration-500">
-        <div className="w-full max-w-5xl space-y-8">
+  const displayReferenceYear = resultsToDisplay?.referenceYear || DEFAULT_REFERENCE_YEAR;
+  const displayUniversity = resultsToDisplay?.university || DEFAULT_UNIVERSITY;
+  const allResultMajors = resultsToDisplay
+    ? [...resultsToDisplay.topMatches, ...resultsToDisplay.otherEligible, ...resultsToDisplay.ineligible]
+    : [];
+  const displayGuidance = resultsToDisplay
+    ? resultsToDisplay.alternativeGuidance ??
+      buildAlternativeGuidance(scoreToDisplay, allResultMajors, displayReferenceYear)
+    : null;
+  const cleanedAiInsight =
+    resultsToDisplay?.aiInsight && displayGuidance?.message && resultsToDisplay.aiInsight.includes(displayGuidance.message)
+      ? resultsToDisplay.aiInsight.replace(displayGuidance.message, "").trim()
+      : resultsToDisplay?.aiInsight || "";
 
-          {/* Historical View Banner */}
-          {isHistoricalView && (
-            <div className="bg-amber-50 border-2 border-amber-500 rounded-3xl p-5 md:p-6 shadow-[0_6px_0_#d97706] flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in duration-300">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">⏳</span>
-                <div>
-                  <h4 className="font-black text-amber-800 text-sm md:text-base">
-                    မှတ်တမ်းဟောင်းကို ကြည့်ရှုနေပါသည်
-                  </h4>
-                  <p className="text-xs font-bold text-amber-600/90 mt-0.5">
-                    စစ်ဆေးခဲ့သည့်ရက်စွဲ - {historicalRecordDate}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setSearchParams({})}
-                className="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white font-black text-xs px-5 py-3 rounded-xl border-b-4 border-green-700 active:border-b-0 active:translate-y-[4px] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
-              >
-                <span>ယခုစစ်ဆေးမှုသို့ ပြန်သွားရန်</span>
-                <ArrowRight className="size-3.5" />
-              </button>
-            </div>
-          )}
+  if (effectiveStep === 5 && resultsToDisplay) {
+    return (
+      <div className="w-full min-h-[calc(100vh-4rem)] p-4 md:p-8 lg:p-12 bg-[#F8FAFC] text-slate-800 flex justify-center items-start animate-in fade-in duration-500">
+        <div className="w-full max-w-5xl space-y-8">
           
           {/* Header */}
           <div className="flex flex-col items-center text-center space-y-4 pb-4">
@@ -481,10 +657,10 @@ export default function MajorTest() {
             </div>
             <div className="space-y-2">
               <h1 className="text-3xl md:text-5xl font-black tracking-tight text-slate-900">
-                ဂုဏ်ယူပါတယ်! ရလဒ်ထွက်လာပါပြီ 🎉
+                {t.test.resultsTitle}
               </h1>
               <p className="text-slate-500 font-semibold text-sm md:text-base max-w-xl mx-auto leading-relaxed">
-                သင်၏ ဝါသနာ၊ ရမှတ်များနှင့် တွက်ချက်မှုများအရ သင့်တော်သော အနာဂတ်လမ်းကြောင်းများကို ရွေးချယ်ပေးထားပါသည်။
+                {t.test.resultsDesc}
               </p>
             </div>
           </div>
@@ -498,10 +674,10 @@ export default function MajorTest() {
               </div>
               <div>
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
-                  တက္ကသိုလ်ဝင်တန်းရမှတ်
+                  {t.test.statScore}
                 </span>
                 <span className="text-2xl font-black text-slate-800">
-                  {scoreToDisplay} <span className="text-sm font-bold text-slate-400">/ ၄၀၀</span>
+                  {scoreToDisplay} <span className="text-sm font-bold text-slate-400">/ 400</span>
                 </span>
               </div>
             </div>
@@ -513,17 +689,17 @@ export default function MajorTest() {
               </div>
               <div>
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
-                  စိတ်ဝင်စားမှုအများဆုံးနယ်ပယ်
+                  {t.test.statInterest}
                 </span>
                 <span className="text-lg font-black text-slate-800 line-clamp-1">
-                  {matchedData ? matchedData.title : "မရှိပါ"}
+                  {topResult ? (lang === "en" ? topResult.category : matchedData?.title || t.test.none) : t.test.none}
                 </span>
               </div>
             </div>
           </div>
 
           {/* AI Career Mentor */}
-          {resultsToDisplay?.aiInsight && (
+          {cleanedAiInsight && (
             <div className="bg-white border-2 border-green-500 rounded-[2rem] p-6 md:p-10 shadow-[0_6px_0_#22c55e] relative overflow-hidden mt-8">
               {/* Decorative background circle */}
               <div className="absolute -bottom-10 -right-10 w-36 h-36 bg-green-50 rounded-full pointer-events-none"></div>
@@ -538,21 +714,91 @@ export default function MajorTest() {
                 </div>
                 {/* Body */}
                 <p className="text-slate-600 font-semibold leading-relaxed text-sm md:text-base">
-                  {resultsToDisplay.aiInsight}
+                  {cleanedAiInsight}
                 </p>
               </div>
             </div>
           )}
 
+          {/* Empathetic Alternative Major Guidance Card */}
+          {displayGuidance?.hasMissedInterest && (
+            <div className="bg-amber-50 border-2 border-amber-400 rounded-[2rem] p-6 md:p-8 shadow-[0_6px_0_#d97706] space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="size-11 rounded-2xl bg-amber-400 text-white flex items-center justify-center text-xl shadow-[0_3px_0_#b45309] shrink-0">
+                  💡
+                </div>
+                <div className="space-y-1.5">
+                  <h4 className="font-black text-amber-900 text-base md:text-lg tracking-tight">
+                    {t.test.guidanceHeading}
+                  </h4>
+                  <p className="text-sm md:text-base font-bold text-amber-900/90 leading-relaxed">
+                    {displayGuidance.message}
+                  </p>
+                </div>
+              </div>
+
+              {displayGuidance.suggestedAlternatives.length > 0 && (
+                <div className="flex flex-wrap gap-2.5 pt-2 border-t-2 border-dashed border-amber-300/80">
+                  {displayGuidance.suggestedAlternatives.map((alt) => {
+                    const fullMajor = allResultMajors.find((m) => m.majorCode === alt.majorCode);
+                    return (
+                      <button
+                        key={alt.majorCode}
+                        type="button"
+                        onClick={() => fullMajor && setSelectedMajor(fullMajor)}
+                        className="flex items-center gap-2 bg-white hover:bg-amber-100/70 border-2 border-amber-300 rounded-2xl px-4 py-2.5 shadow-[0_3px_0_#f59e0b] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer text-left"
+                      >
+                        <div>
+                          <span className="text-xs font-black text-slate-800 block">
+                            {lang === "en" ? alt.name : alt.myanmarName} ({alt.majorCode})
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-500 font-mono">
+                            {displayReferenceYear}: {alt.cutoffMark} •{" "}
+                            {alt.admissionStatus === "SAFE" ? t.test.safe : t.test.borderline}{" "}
+                            ({formatDiffBadge(alt.scoreDiff)})
+                          </span>
+                        </div>
+                        <ArrowRight className="size-4 text-amber-600 shrink-0" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Reference Year & Disclaimer Banner */}
+          <div className="bg-blue-50/70 border-2 border-blue-200 rounded-3xl p-4 md:p-5 flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <p className="text-xs md:text-sm font-black text-blue-900">
+                📌 {displayUniversity} • ({displayReferenceYear}) EMCP
+              </p>
+              <div className="flex flex-wrap gap-1.5 text-[10px] font-black">
+                <span className="px-2.5 py-0.5 rounded-full bg-green-100 text-green-800 border border-green-300">
+                  {t.test.safe} (+{SAFE_MARGIN}+)
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                  {t.test.borderline} (-{BORDERLINE_MARGIN} .. +{SAFE_MARGIN - 1})
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300">
+                  {t.test.stretch} (&lt; -{BORDERLINE_MARGIN})
+                </span>
+              </div>
+            </div>
+            <p className="text-[11px] font-bold text-blue-700/90 leading-relaxed">
+              {t.test.disclaimerNote}
+            </p>
+          </div>
+
           {/* Top Matches Section */}
           {resultsToDisplay.topMatches.length > 0 && (
             <div className="space-y-4">
               <h2 className="text-xl font-black text-slate-800 flex items-center gap-2 tracking-tight">
-                <span>🎯</span> TOP MATCHES (အကိုက်ညီဆုံး မေဂျာများ)
+                <span>🎯</span> {t.test.topMatches}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {resultsToDisplay.topMatches.map((major) => (
-                  <DuolingoCard key={major.majorCode} major={major} type="TOP" onClick={() => setSelectedMajor(major)} />
+                  <DuolingoCard key={major.majorCode} major={major} type="TOP" referenceYear={displayReferenceYear} onClick={() => setSelectedMajor(major)} />
                 ))}
               </div>
             </div>
@@ -562,25 +808,25 @@ export default function MajorTest() {
           {resultsToDisplay.otherEligible.length > 0 && (
             <div className="space-y-4">
               <h2 className="text-xl font-black text-slate-800 flex items-center gap-2 tracking-tight">
-                <span>✅</span> OTHER ELIGIBLE MAJORS (လျှောက်ထားနိုင်သော အခြားမေဂျာများ)
+                <span>✅</span> {t.test.otherEligible}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {resultsToDisplay.otherEligible.map((major) => (
-                  <DuolingoCard key={major.majorCode} major={major} type="ELIGIBLE" onClick={() => setSelectedMajor(major)} />
+                  <DuolingoCard key={major.majorCode} major={major} type="ELIGIBLE" referenceYear={displayReferenceYear} onClick={() => setSelectedMajor(major)} />
                 ))}
               </div>
             </div>
           )}
 
-          {/* Ineligible (Locked) Section */}
+          {/* Stretch / Below Reference Section */}
           {resultsToDisplay.ineligible.length > 0 && (
-            <div className="space-y-4 opacity-75">
-              <h2 className="text-xl font-black text-slate-400 flex items-center gap-2 tracking-tight">
-                <span>🔒</span> LOCKED MAJORS (ဝင်ခွင့်ရမှတ် မပြည့်မီသော မေဂျာများ)
+            <div className="space-y-4 opacity-90">
+              <h2 className="text-xl font-black text-slate-500 flex items-center gap-2 tracking-tight">
+                <span>📈</span> {t.test.stretchMajors}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {resultsToDisplay.ineligible.map((major) => (
-                  <DuolingoCard key={major.majorCode} major={major} type="LOCKED" onClick={() => setSelectedMajor(major)} />
+                  <DuolingoCard key={major.majorCode} major={major} type="LOCKED" referenceYear={displayReferenceYear} onClick={() => setSelectedMajor(major)} />
                 ))}
               </div>
             </div>
@@ -590,7 +836,7 @@ export default function MajorTest() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-6 border-t-2 border-slate-200">
             <Link to="/major" className="w-full sm:w-auto">
               <button className="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white font-black text-sm px-8 py-4 rounded-2xl border-b-4 border-green-700 active:border-b-0 active:translate-y-[4px] hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md">
-                <span>🎓 မေဂျာများအားလုံး အသေးစိတ်လေ့လာရန်</span>
+                <span>{t.test.exploreAll}</span>
                 <ArrowRight className="size-4" />
               </button>
             </Link>
@@ -599,7 +845,7 @@ export default function MajorTest() {
               className="w-full sm:w-auto bg-white hover:bg-slate-50 text-slate-600 font-black text-sm px-8 py-4 rounded-2xl border-2 border-slate-200 border-b-4 border-slate-300 hover:-translate-y-0.5 active:translate-y-[2px] active:border-b-2 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <RotateCcw className="size-4" />
-              <span>မေးခွန်းများကို ထပ်မံဖြေဆိုရန်</span>
+              <span>{t.test.retake}</span>
             </button>
           </div>
 
@@ -624,7 +870,7 @@ export default function MajorTest() {
           <div className="p-12 text-center flex flex-col items-center gap-4 animate-in fade-in duration-300 bg-white">
             <div className="w-12 h-12 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto" />
             <p className="text-sm font-black text-green-600 font-mono uppercase tracking-widest animate-pulse">
-              တွက်ချက်နေပါသည်...
+              {t.test.calculating}
             </p>
           </div>
         ) : (
@@ -637,18 +883,18 @@ export default function MajorTest() {
                 </div>
                 <div className="space-y-2">
                   <h1 className="text-3xl font-black tracking-tight md:text-4xl text-slate-800">
-                    သင်နှင့် အကိုက်ညီဆုံး မေဂျာကို ရှာဖွေပါ 🎓
+                    {t.test.landingTitle}
                   </h1>
                   <p className="text-slate-500 font-semibold text-sm md:text-base max-w-md mx-auto leading-relaxed">
-                    သင်၏ ဝါသနာ၊ ပြဿနာဖြေရှင်းပုံစနစ်များနှင့် အားသာချက်များအပေါ် မူတည်ပြီး အနာဂတ်အတွက် အလားအလာကောင်းမွန်သော ပညာရေးလမ်းကြောင်းများနှင့် အသက်မွေးဝမ်းကျောင်းများကို ရှာဖွေလိုက်ပါ။
+                    {t.test.landingDesc}
                   </p>
                 </div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full max-w-lg mt-2 text-left">
                   {[
-                    { title: "မေးခွန်း ၁၅ ခု", desc: "လွယ်ကူပြီး ရိုးရှင်းသော", icon: "🧠" },
-                    { title: "အချိန်နှင့်တပြေးညီ အမှတ်စနစ်", desc: "လှပသေသပ်သော အမှတ်ခွဲခြမ်းမှု", icon: "⭐" },
-                    { title: "ကိုက်ညီသော အသက်မွေးဝမ်းကျောင်းများ", desc: "အကြံပြုချက်များ", icon: "🏆" },
+                    { title: t.test.f1Title, desc: t.test.f1Desc, icon: "🧠" },
+                    { title: t.test.f2Title, desc: t.test.f2Desc, icon: "⭐" },
+                    { title: t.test.f3Title, desc: t.test.f3Desc, icon: "🏆" },
                   ].map((f, idx) => (
                     <div key={idx} className="p-4 bg-slate-50 rounded-2xl border-2 border-slate-100/60 flex items-center gap-3.5 shadow-none">
                       <span className="text-2xl shrink-0">{f.icon}</span>
@@ -664,7 +910,7 @@ export default function MajorTest() {
                   onClick={handleStart} 
                   className="w-full sm:w-auto px-8 py-4 text-base font-black rounded-2xl bg-green-500 text-white border-b-4 border-green-700 hover:-translate-y-0.5 active:translate-y-[4px] active:border-b-0 transition-all mt-4 cursor-pointer shadow-md"
                 >
-                  <span>စစ်ဆေးမှု စတင်ရန်</span>
+                  <span>{t.test.startBtn}</span>
                 </button>
               </div>
             )}
@@ -679,27 +925,30 @@ export default function MajorTest() {
                     className="flex items-center gap-1.5 hover:text-slate-800 transition-colors group cursor-pointer font-black uppercase tracking-wider"
                   >
                     <ArrowLeft className="size-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                    <span>နောက်သို့</span>
+                    <span>{t.test.back}</span>
                   </button>
-                  <span className="uppercase tracking-widest font-black text-[10px] text-slate-400">စစ်ဆေးမှု စတင်ခြင်း</span>
+                  <span className="uppercase tracking-widest font-black text-[10px] text-slate-400">{t.test.marksStepLabel}</span>
                 </div>
 
                 <div className="space-y-2">
                   <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase">
-                    တက္ကသိုလ်ဝင်တန်း ရမှတ်များ ဖြည့်စွက်ရန် 📝
+                    {t.test.marksTitle}
                   </h2>
                   <p className="text-sm font-semibold text-slate-500 leading-relaxed">
-                    သင်၏ အင်ဂျင်နီယာမေဂျာများ လျှောက်ထားနိုင်ခွင့်ကို တွက်ချက်ရန် တက္ကသိုလ်ဝင်တန်း (Grade-12) ဘာသာရပ်အလိုက် ရမှတ်များကို ဖြည့်စွက်ပေးပါ။ ရမှတ်များသည် ၀ မှ ၁၀၀ အတွင်း ဖြစ်ရပါမည်။
+                    {t.test.marksDesc}
+                  </p>
+                  <p className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2">
+                    📌 {DEFAULT_UNIVERSITY} ({DEFAULT_REFERENCE_YEAR}) {t.test.marksRef}
                   </p>
                 </div>
 
                 {/* Inputs Grid */}
                 <div className="grid grid-cols-2 gap-4 my-2">
                   {[
-                    { id: "english" as const, name: "အင်္ဂလိပ်စာ" },
-                    { id: "math" as const, name: "သင်္ချာ" },
-                    { id: "physics" as const, name: "ရူပဗေဒ" },
-                    { id: "chemistry" as const, name: "ဓာတုဗေဒ" }
+                    { id: "english" as const, name: t.test.subjects.english },
+                    { id: "math" as const, name: t.test.subjects.math },
+                    { id: "physics" as const, name: t.test.subjects.physics },
+                    { id: "chemistry" as const, name: t.test.subjects.chemistry }
                   ].map((subject) => (
                     <div key={subject.id} className="space-y-1.5">
                       <label htmlFor={subject.id} className="text-xs font-black text-slate-400 uppercase tracking-widest block">
@@ -721,19 +970,19 @@ export default function MajorTest() {
                 {/* Total Score Display */}
                 <div className="border-2 border-slate-200 bg-slate-50 p-5 rounded-3xl flex items-center justify-between font-mono">
                   <div>
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">စုစုပေါင်းရမှတ်</span>
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">{t.test.totalLabel}</span>
                     <span className="text-2xl font-black text-slate-800">
-                      {totalScore} <span className="text-sm font-bold text-slate-400">/ ၄၀၀</span>
+                      {totalScore} <span className="text-sm font-bold text-slate-400">/ 400</span>
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">အခြေအနေ</span>
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">{t.test.statusLabel}</span>
                     <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border-2 inline-block ${
                       isMarksValid 
                         ? "bg-green-50 border-green-200 text-green-700" 
                         : "bg-red-50 border-red-200 text-red-700"
                     }`}>
-                      {isMarksValid ? "အဆင်သင့်" : "ရမှတ်များ ဖြည့်ရန်ကျန်သေးသည်"}
+                      {isMarksValid ? t.test.ready : t.test.incomplete}
                     </span>
                   </div>
                 </div>
@@ -749,7 +998,7 @@ export default function MajorTest() {
                   disabled={!isMarksValid}
                   className="w-full py-4 text-base font-black rounded-2xl bg-green-500 text-white border-b-4 border-green-700 hover:-translate-y-0.5 hover:shadow-md active:translate-y-[4px] active:border-b-0 disabled:pointer-events-none disabled:opacity-50 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <span>စစ်ဆေးမှုကို ဆက်လက်လုပ်ဆောင်ရန်</span>
+                  <span>{t.test.continueBtn}</span>
                   <ArrowRight className="size-4.5" />
                 </button>
               </div>

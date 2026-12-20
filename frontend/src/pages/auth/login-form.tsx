@@ -3,6 +3,7 @@ import { useState } from "react"
 import { authClient } from "@/lib/auth-client"
 import { z } from "zod"
 import { Eye, EyeOff } from "lucide-react"
+import { usePreferences } from "@/contexts/PreferencesContext"
 
 const loginSchema = z.object({
   email: z.string().email({ message: "အီးမေးလ်လိပ်စာ မှန်ကန်စွာ ထည့်သွင်းပေးပါ။" }),
@@ -10,6 +11,7 @@ const loginSchema = z.object({
 })
 
 export function LoginForm() {
+  const { t } = usePreferences()
   const navigate = useNavigate()
   const [formData, setFormData] = useState({
     email: "",
@@ -61,16 +63,16 @@ export function LoginForm() {
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
       <div className="flex flex-col items-center gap-1.5 text-center mb-2">
-        <h1 className="text-2xl font-black text-slate-800">🔑 သင့်အကောင့်သို့ ဝင်ရောက်ပါ</h1>
+        <h1 className="text-2xl font-black text-slate-800">{t.auth.loginTitle}</h1>
         <p className="text-sm font-bold text-slate-500">
-          အကောင့်သို့ ဝင်ရောက်ရန် သင့်အီးမေးလ်ကို အောက်တွင် ထည့်သွင်းပါ
+          {t.auth.loginDesc}
         </p>
       </div>
 
       {/* Email Field */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="email" className="text-sm font-black text-slate-700">
-          အီးမေးလ်
+          {t.auth.email}
         </label>
         <input
           id="email"
@@ -96,10 +98,10 @@ export function LoginForm() {
       <div className="flex flex-col gap-1.5">
         <div className="flex justify-between items-center">
           <label htmlFor="password" className="text-sm font-black text-slate-700">
-            စကားဝှက်
+            {t.auth.password}
           </label>
           <a href="#" className="text-xs font-bold text-green-600 hover:text-green-700 hover:underline">
-            စကားဝှက် မေ့သွားပါသလား။
+            {t.auth.forgotPassword}
           </a>
         </div>
         <div className="relative w-full">
@@ -135,14 +137,14 @@ export function LoginForm() {
         type="submit"
         className="w-full bg-green-500 hover:bg-green-600 text-white font-black py-3 rounded-2xl border-b-4 border-green-700 active:border-b-0 active:translate-y-[4px] shadow-[0_4px_0_#15803d] transition-all cursor-pointer text-center select-none flex items-center justify-center mt-2"
       >
-        ဝင်ရန်
+        {t.nav.login}
       </button>
 
       {/* Separator */}
       <div className="relative flex py-2 items-center">
         <div className="flex-grow border-t-2 border-slate-100"></div>
         <span className="flex-shrink mx-4 text-[10px] font-black text-slate-400 uppercase tracking-widest bg-white px-2">
-          သို့မဟုတ်
+          {t.auth.or}
         </span>
         <div className="flex-grow border-t-2 border-slate-100"></div>
       </div>
@@ -158,14 +160,14 @@ export function LoginForm() {
             fill="currentColor"
           />
         </svg>
-        <span>GitHub အကောင့်ဖြင့် ဝင်ရောက်ရန်</span>
+        <span>{t.auth.githubLogin}</span>
       </button>
 
       {/* Register Link */}
       <p className="text-center text-sm font-bold text-slate-500 mt-2">
-        အကောင့်မရှိသေးဘူးလား။{" "}
+        {t.auth.noAccount}{" "}
         <Link to="/signup" className="text-green-600 hover:text-green-700 underline underline-offset-4 font-black">
-          အကောင့်ဖွင့်ရန်
+          {t.nav.signup}
         </Link>
       </p>
     </form>

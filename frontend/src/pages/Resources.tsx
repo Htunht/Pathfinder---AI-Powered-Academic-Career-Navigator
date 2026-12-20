@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { BookOpen, Calendar, GraduationCap, FileText, Users, CheckSquare, Search, Download, ExternalLink, HelpCircle } from "lucide-react";
+import { usePreferences } from "@/contexts/PreferencesContext";
 
 interface Resource {
   id: number;
@@ -83,15 +84,16 @@ const TYPE_MAP = {
 };
 
 export default function Resources() {
+  const { t, lang } = usePreferences();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
 
   const categories = [
-    { id: "All", label: "အားလုံး" },
-    { id: "Planning", label: "စီမံကိန်း ရေးဆွဲခြင်း" },
-    { id: "Finance", label: "ဘဏ္ဍာရေး" },
-    { id: "Study Tips", label: "လေ့လာမှုဆိုင်ရာ အကြံပြုချက်များ" },
-    { id: "Career Prep", label: "အလုပ်အကိုင် ပြင်ဆင်မှု" }
+    { id: "All", label: t.resources.all },
+    { id: "Planning", label: lang === "en" ? "Planning" : "စီမံကိန်း ရေးဆွဲခြင်း" },
+    { id: "Finance", label: lang === "en" ? "Finance" : "ဘဏ္ဍာရေး" },
+    { id: "Study Tips", label: lang === "en" ? "Study Tips" : "လေ့လာမှုဆိုင်ရာ အကြံပြုချက်များ" },
+    { id: "Career Prep", label: lang === "en" ? "Career Prep" : "အလုပ်အကိုင် ပြင်ဆင်မှု" }
   ];
 
   const filteredResources = useMemo(() => {
@@ -109,10 +111,10 @@ export default function Resources() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center justify-between bg-white border-2 border-slate-200 rounded-3xl p-6 shadow-[0_4px_0_#e2e8f0]">
         <div>
           <h1 className="text-2xl md:text-3xl font-black text-slate-800 flex items-center gap-2">
-            📚 ကျောင်းသား အရင်းအမြစ်များ
+            {t.resources.title}
           </h1>
           <p className="text-sm text-slate-500 mt-1 font-bold">
-            ပညာရေးစီမံချက်များ ဒေါင်းလုဒ်လုပ်ပါ၊ ပညာသင်ဆု အချက်အလက်များ ရှာဖွေပါ၊ လေ့လာမှုစွမ်းရည် မြှင့်တင်ရန်အတွက် အထောက်အကူပြု ကိရိယာများကို ရယူပါ။
+            {t.resources.desc}
           </p>
         </div>
 
@@ -121,7 +123,7 @@ export default function Resources() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
           <input
             type="text"
-            placeholder="အရင်းအမြစ်များ ရှာဖွေရန်..."
+            placeholder={t.resources.searchPlaceholder}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full h-11 pl-10 pr-4 rounded-2xl border-2 border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-green-500 shadow-[0_3px_0_#e2e8f0] transition-all"
@@ -188,12 +190,12 @@ export default function Resources() {
                 >
                   {res.type === "Web Portal" ? (
                     <>
-                      <span>ပေါ်တယ်သို့ ဝင်ရန်</span>
+                      <span>{t.resources.openPortal}</span>
                       <ExternalLink className="size-3.5" />
                     </>
                   ) : (
                     <>
-                      <span>ဒေါင်းလုဒ်လုပ်ရန်</span>
+                      <span>{t.resources.download}</span>
                       <Download className="size-3.5" />
                     </>
                   )}
@@ -205,9 +207,9 @@ export default function Resources() {
       ) : (
         <div className="py-20 text-center flex flex-col items-center gap-3 bg-white border-2 border-dashed border-slate-200 rounded-3xl shadow-[0_4px_0_#cbd5e1] p-8">
           <HelpCircle className="size-12 text-slate-400" />
-          <h3 className="font-black text-lg text-slate-800">အရင်းအမြစ်များ ရှာမတွေ့ပါ</h3>
+          <h3 className="font-black text-lg text-slate-800">{t.resources.emptyTitle}</h3>
           <p className="text-sm font-bold text-slate-500 max-w-xs leading-relaxed">
-            သင်ရှာဖွေထားသော အချက်အလက်များနှင့် ကိုက်ညီသည့် အရင်းအမြစ်များ မရှိပါ။ ထပ်မံ ကြိုးစားရှာဖွေကြည့်ပါ။
+            {t.resources.emptyDesc}
           </p>
         </div>
       )}

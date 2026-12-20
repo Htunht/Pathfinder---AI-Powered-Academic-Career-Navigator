@@ -89,17 +89,34 @@ model Verification {
 }
 
 model Major {
-  id               Int      @id @default(autoincrement())
-  majorCode        String   @unique
+  id               Int           @id @default(autoincrement())
+  majorCode        String        @unique
   name             String
   myanmarName      String
   cutoffMark       Int
   category         String
-  description      String   @default("")
+  description      String        @default("")
   topSkills        String[]
-  seniorTips       String   @default("")
+  seniorTips       String        @default("")
   activitiesPhotos String[]
   careerRoadmap    String[]
+  cutoffs          MajorCutoff[]
 
   @@map("major")
+}
+
+model MajorCutoff {
+  id           Int      @id @default(autoincrement())
+  majorId      Int
+  major        Major    @relation(fields: [majorId], references: [id], onDelete: Cascade)
+  academicYear String
+  university   String   @default("နည်းပညာတက္ကသိုလ်(မှော်ဘီ)")
+  cutoffMark   Int
+  isOfficial   Boolean  @default(true)
+  note         String?
+  updatedAt    DateTime @updatedAt
+
+  @@unique([majorId, academicYear, university])
+  @@index([academicYear])
+  @@map("major_cutoff")
 }

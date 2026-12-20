@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Search } from "lucide-react";
+import { usePreferences } from "@/contexts/PreferencesContext";
 
 interface CareerItem {
   id: number;
@@ -159,15 +160,16 @@ const getCareerCategoryStyles = (category: "Infrastructure" | "Tech & Electronic
 };
 
 export default function Career() {
+  const { t, lang } = usePreferences();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [activeCareer, setActiveCareer] = useState<CareerItem>(CAREERS[0]);
 
   const categories = [
-    { id: "All", label: "အားလုံး" },
-    { id: "Infrastructure", label: "အခြေခံအဆောက်အအုံ" },
-    { id: "Tech & Electronics", label: "နည်းပညာနှင့် အီလက်ထရောနစ်" },
-    { id: "Process & Energy", label: "စွမ်းအားစနစ်နှင့် စွမ်းအင်" }
+    { id: "All", label: t.careers.all },
+    { id: "Infrastructure", label: lang === "en" ? "Infrastructure" : "အခြေခံအဆောက်အအုံ" },
+    { id: "Tech & Electronics", label: lang === "en" ? "Tech & Electronics" : "နည်းပညာနှင့် အီလက်ထရောနစ်" },
+    { id: "Process & Energy", label: lang === "en" ? "Process & Energy" : "စွမ်းအားစနစ်နှင့် စွမ်းအင်" }
   ];
 
   const filteredCareers = useMemo(() => {
@@ -193,10 +195,10 @@ export default function Career() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center justify-between bg-white border-2 border-slate-200 rounded-3xl p-6 shadow-[0_4px_0_#e2e8f0]">
         <div>
           <h1 className="text-2xl md:text-3xl font-black text-slate-800 flex items-center gap-2">
-            💼 အလုပ်အကိုင် လမ်းညွှန် (Careers Directory)
+            {t.careers.title}
           </h1>
           <p className="text-sm text-slate-500 mt-1 font-bold">
-            တက္ကသိုလ်ကျောင်းသားလူငယ်များအတွက် လက်တွေ့ကျပြီး သင့်လျော်သော အလုပ်အကိုင်များနှင့် စတင်လစာနှုန်းထားများကို လေ့လာဆန်းစစ်ပါ။
+            {t.careers.desc}
           </p>
         </div>
 
@@ -205,7 +207,7 @@ export default function Career() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
           <input
             type="text"
-            placeholder="အလုပ်အကိုင်များ ရှာဖွေရန်..."
+            placeholder={t.careers.searchPlaceholder}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full h-11 pl-10 pr-4 rounded-2xl border-2 border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-green-500 shadow-[0_3px_0_#e2e8f0] transition-all"
@@ -271,7 +273,7 @@ export default function Career() {
             </div>
           ) : (
             <div className="py-12 text-center text-sm font-bold text-slate-400 bg-white border-2 border-dashed border-slate-200 rounded-2xl shadow-[0_4px_0_#e2e8f0]">
-              ရှာဖွေမှုနှင့် ကိုက်ညီသော အလုပ်အကိုင် မရှိပါ။
+              {t.careers.empty}
             </div>
           )}
         </div>
@@ -295,7 +297,7 @@ export default function Career() {
                     {/* Description Section */}
                     <div className="space-y-2">
                       <h4 className="font-bold text-slate-400 flex items-center gap-1.5">
-                        📝 အကျဉ်းချုပ် ဖော်ပြချက် (Description)
+                        {t.careers.descHeading}
                       </h4>
                       <p className="text-sm text-slate-600 leading-relaxed font-medium bg-slate-50/50 p-4 rounded-2xl border border-slate-100">
                         {displayedActiveCareer.description}
@@ -307,7 +309,7 @@ export default function Career() {
                       {/* Starting Salary */}
                       <div className="border-2 border-slate-200 rounded-2xl bg-white p-4 shadow-[0_3px_0_#cbd5e1] flex flex-col gap-1.5">
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                          💵 စတင်လစာ (Starting Salary)
+                          {t.careers.salaryHeading}
                         </span>
                         <span className="text-xl font-black text-emerald-600">
                           {displayedActiveCareer.salary}
@@ -317,7 +319,7 @@ export default function Career() {
                       {/* Recommended Major */}
                       <div className="border-2 border-slate-200 rounded-2xl bg-white p-4 shadow-[0_3px_0_#cbd5e1] flex flex-col gap-1.5">
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                          🎓 အကြံပြုထားသော မေဂျာ (Recommended Major)
+                          {t.careers.majorHeading}
                         </span>
                         <span className="text-base font-black text-slate-800">
                           {displayedActiveCareer.recommendedMajor}
@@ -328,7 +330,7 @@ export default function Career() {
                     {/* Key Duties (Bulleted) */}
                     <div className="space-y-2.5">
                       <h4 className="font-bold text-slate-400 flex items-center gap-1.5">
-                        📌 အဓိက တာဝန်ဝတ္တရားများ (Key Duties)
+                        {t.careers.dutiesHeading}
                       </h4>
                       <ul className="space-y-2 text-slate-600 leading-relaxed font-medium">
                         {displayedActiveCareer.responsibilities.map((resp, idx) => (
@@ -343,7 +345,7 @@ export default function Career() {
                     {/* Required Skills (Tags) */}
                     <div className="space-y-2.5">
                       <h4 className="font-bold text-slate-400 flex items-center gap-1.5">
-                        ⚡ လိုအပ်သော ကျွမ်းကျင်မှုများ (Required Skills)
+                        {t.careers.skillsHeading}
                       </h4>
                       <div className="flex flex-wrap gap-2">
                         {displayedActiveCareer.skills.map((skill, idx) => (
@@ -360,9 +362,9 @@ export default function Career() {
           ) : (
             <div className="py-20 text-center flex flex-col items-center gap-3 bg-white border-2 border-dashed border-slate-200 rounded-3xl shadow-[0_4px_0_#cbd5e1] p-8">
               <span className="text-4xl">🔍</span>
-              <h3 className="font-black text-lg text-slate-800">အသေးစိတ်ကြည့်ရှုရန် ရွေးချယ်ပါ</h3>
+              <h3 className="font-black text-lg text-slate-800">{t.careers.pickTitle}</h3>
               <p className="text-sm font-bold text-slate-500 max-w-xs leading-relaxed">
-                အလုပ်အကိုင်တစ်ခုချင်းစီ၏ အသေးစိတ်အချက်အလက်များကို ကြည့်ရှုရန် ဘယ်ဘက်စာရင်းမှ ရွေးချယ်ပေးပါ။
+                {t.careers.pickDesc}
               </p>
             </div>
           )}

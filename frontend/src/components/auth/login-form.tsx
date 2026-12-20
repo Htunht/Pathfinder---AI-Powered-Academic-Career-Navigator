@@ -1,10 +1,33 @@
-import { Link } from "react-router"
-import { LoginForm } from "@/pages/auth/login-form"
-import { Compass } from "lucide-react"
+import { Link } from "react-router";
+import { LoginForm } from "@/pages/auth/login-form";
+import { Compass, Languages, Moon, Sun } from "lucide-react";
+import { usePreferences } from "@/contexts/PreferencesContext";
 
 export default function LoginPage() {
+  const { theme, toggleTheme, lang, toggleLang, t } = usePreferences();
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-6">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-6 relative">
+      <div className="fixed top-4 right-4 flex items-center gap-2 z-20">
+        <button
+          type="button"
+          onClick={toggleLang}
+          className="flex items-center gap-1.5 px-3 h-9 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-black shadow-[0_2px_0_#cbd5e1] cursor-pointer"
+          aria-label="Toggle language"
+        >
+          <Languages className="size-3.5 text-green-600" />
+          <span>{lang === "my" ? "EN" : "MY"}</span>
+        </button>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="flex items-center justify-center w-9 h-9 rounded-xl border-2 border-slate-200 bg-white text-slate-600 shadow-[0_2px_0_#cbd5e1] cursor-pointer"
+          aria-label="Toggle theme"
+        >
+          {theme === "light" ? <Moon className="size-4" /> : <Sun className="size-4 text-amber-400" />}
+        </button>
+      </div>
+
       <div className="w-full max-w-md">
         {/* Logo wrapper */}
         <div className="flex justify-center mb-6">
@@ -12,8 +35,8 @@ export default function LoginPage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-green-500 text-white shadow-[0_3px_0_#15803d] transition-all duration-300 group-hover:scale-105 group-hover:rotate-12">
               <Compass className="size-5" strokeWidth={2.5} />
             </div>
-            <span className="font-black text-2xl tracking-tight text-slate-800">
-              DU WAN KYAL
+            <span className="font-myanmar font-black text-2xl tracking-tight bg-gradient-to-r from-green-600 to-emerald-500 bg-clip-text text-transparent group-hover:from-emerald-600 group-hover:to-green-500 transition-all duration-300">
+              {t.brand}
             </span>
           </Link>
         </div>
@@ -24,5 +47,5 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

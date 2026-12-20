@@ -3,6 +3,7 @@ import { useState } from "react"
 import { authClient } from "@/lib/auth-client"
 import { z } from "zod"
 import { Eye, EyeOff } from "lucide-react"
+import { usePreferences } from "@/contexts/PreferencesContext"
 
 const signupSchema = z.object({
   name: z.string().min(2, { message: "အမည်သည် အနည်းဆုံး ၂ လုံး ရှိရပါမည်။" }),
@@ -15,6 +16,7 @@ const signupSchema = z.object({
 });
 
 export function SignupForm() {
+  const { t } = usePreferences()
   const navigate = useNavigate()
   const [formData, setFormData] = useState({
     name: "",
@@ -70,16 +72,16 @@ export function SignupForm() {
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
       <div className="flex flex-col items-center gap-1.5 text-center mb-2">
-        <h1 className="text-2xl font-black text-slate-800">🎒 အကောင့်အသစ် ဖွင့်လှစ်ပါ</h1>
+        <h1 className="text-2xl font-black text-slate-800">{t.auth.signupTitle}</h1>
         <p className="text-sm font-bold text-slate-500">
-          အကောင့်ဖွင့်ရန် သင့်အချက်အလက်များကို အောက်တွင် ထည့်သွင်းပါ
+          {t.auth.signupDesc}
         </p>
       </div>
 
       {/* Name Field */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="name" className="text-sm font-black text-slate-700">
-          အမည်
+          {t.auth.name}
         </label>
         <input
           id="name"
@@ -104,7 +106,7 @@ export function SignupForm() {
       {/* Email Field */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="email" className="text-sm font-black text-slate-700">
-          အီးမေးလ်
+          {t.auth.email}
         </label>
         <input
           id="email"
@@ -129,7 +131,7 @@ export function SignupForm() {
       {/* Password Field */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="password" className="text-sm font-black text-slate-700">
-          စကားဝှက်
+          {t.auth.password}
         </label>
         <div className="relative w-full">
           <input
@@ -154,7 +156,7 @@ export function SignupForm() {
         </div>
         {!errors.password && (
           <p className="text-[11px] font-bold text-slate-400 mt-0.5">
-            အနည်းဆုံး စာလုံး ၈ လုံး ရှိရပါမည်။
+            {t.auth.passwordHint}
           </p>
         )}
         {errors.password && (
@@ -167,7 +169,7 @@ export function SignupForm() {
       {/* Confirm Password Field */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="confirmPassword" className="text-sm font-black text-slate-700">
-          စကားဝှက်ကို ထပ်မံအတည်ပြုပါ
+          {t.auth.confirmPassword}
         </label>
         <div className="relative w-full">
           <input
@@ -202,14 +204,14 @@ export function SignupForm() {
         type="submit"
         className="w-full bg-green-500 hover:bg-green-600 text-white font-black py-3 rounded-2xl border-b-4 border-green-700 active:border-b-0 active:translate-y-[4px] shadow-[0_4px_0_#15803d] transition-all cursor-pointer text-center select-none flex items-center justify-center mt-2"
       >
-        အကောင့်ဖွင့်ရန်
+        {t.nav.signup}
       </button>
 
       {/* Separator */}
       <div className="relative flex py-2 items-center">
         <div className="flex-grow border-t-2 border-slate-100"></div>
         <span className="flex-shrink mx-4 text-[10px] font-black text-slate-400 uppercase tracking-widest bg-white px-2">
-          သို့မဟုတ်
+          {t.auth.or}
         </span>
         <div className="flex-grow border-t-2 border-slate-100"></div>
       </div>
@@ -225,14 +227,14 @@ export function SignupForm() {
             fill="currentColor"
           />
         </svg>
-        <span>Google အကောင့်ဖြင့် အကောင့်ဖွင့်ရန်</span>
+        <span>{t.auth.googleSignup}</span>
       </button>
 
       {/* Login Link */}
       <p className="text-center text-sm font-bold text-slate-500 mt-2">
-        အကောင့်ရှိပြီးသားလား။{" "}
+        {t.auth.hasAccount}{" "}
         <Link to="/login" className="text-green-600 hover:text-green-700 underline underline-offset-4 font-black">
-          ဝင်ရန်
+          {t.nav.login}
         </Link>
       </p>
     </form>
