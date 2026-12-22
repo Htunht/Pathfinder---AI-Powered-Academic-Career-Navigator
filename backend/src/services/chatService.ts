@@ -1,6 +1,4 @@
 import { GoogleGenerativeAI, type Content } from "@google/generative-ai";
-import OpenAI from "openai";
-import { Groq } from "groq-sdk";
 import { getAllFormattedMajors } from "../repositories/majorRepository";
 
 export interface ChatHistoryItem {
@@ -13,8 +11,93 @@ export interface ChatReplyResult {
   model: string;
 }
 
+const DEFAULT_RAG_CHAT_URL =
+  "https://momentum-leonard-varieties-suited.trycloudflare.com/chat";
 const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 const FALLBACK_GEMINI_MODEL = "gemini-flash-latest";
+
+function stripSourceLines(text: string): string {
+  const filtered = text
+    .split("\n")
+    .filter((line) => {
+      const cleaned = line.trim().replace(/^[*_>\s-]+/, "").replace(/[*_]+$/, "");
+      return !/^(sources?|references?|အကိုးအကား|ရင်းမြစ်)\s*[:：]/i.test(cleaned);
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  return filtered || text.trim();
+}
+
+function extractRagReply(payload: unknown): { reply: string; model: string } | null {
+  if (typeof payload === "string" && payload.trim()) {
+    return { reply: stripSourceLines(payload), model: "tu-rag-chatbot" };
+  }
+  if (!payload || typeof payload !== "object") return null;
+
+  const obj = payload as Record<string, unknown>;
+  const nested =
+    obj.data && typeof obj.data === "object" ? (obj.data as Record<string, unknown>) : null;
+
+  const candidates = [
+    obj.answer,
+    obj.reply,
+    obj.response,
+    obj.message,
+    obj.result,
+    nested?.answer,
+    nested?.reply,
+    nested?.response,
+  ];
+
+  const text = candidates.find((c): c is string => typeof c === "string" && c.trim().length > 0);
+  if (!text) return null;
+
+  const modelValue =
+    typeof obj.model === "string" && obj.model.trim()
+      ? obj.model.trim()
+      : typeof nested?.model === "string" && nested.model.trim()
+        ? nested.model.trim()
+        : "TU RAG (ChromaDB + Gemini)";
+
+  return { reply: stripSourceLines(text), model: modelValue };
+}
+
+async function callExternalRagChat(question: string): Promise<ChatReplyResult | null> {
+  const ragUrl = process.env.RAG_CHAT_URL || DEFAULT_RAG_CHAT_URL;
+  if (!ragUrl) return null;
+
+  try {
+    const response = await fetch(ragUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (!response.ok) {
+      console.warn(`External RAG chatbot returned HTTP ${response.status}`);
+      return null;
+    }
+
+    const contentType = response.headers.get("content-type") || "";
+    const payload: unknown = contentType.includes("application/json")
+      ? await response.json()
+      : await response.text();
+
+    const parsed = extractRagReply(payload);
+    if (!parsed) {
+      console.warn("External RAG chatbot returned an unrecognized response payload:", payload);
+      return null;
+    }
+
+    return parsed;
+  } catch (error) {
+    console.warn("External RAG chatbot request failed; falling back:", error);
+    return null;
+  }
+}
 
 const FALLBACK_MAJORS_SUMMARY = [
   "- Civil Engineering (CE): 279 (2025-2026)",
@@ -87,26 +170,6 @@ function toGeminiHistory(history: ChatHistoryItem[]): Content[] {
   }));
 }
 
-function toOpenAIMessages(
-  systemInstruction: string,
-  history: ChatHistoryItem[],
-  message: string
-): { role: "system" | "user" | "assistant"; content: string }[] {
-  const formattedHistory = history
-    .filter((h) => typeof h.text === "string" && h.text.trim().length > 0)
-    .slice(-10)
-    .map((item) => ({
-      role: (item.role === "ai" ? "assistant" : "user") as "user" | "assistant",
-      content: item.text.trim(),
-    }));
-
-  return [
-    { role: "system", content: systemInstruction },
-    ...formattedHistory,
-    { role: "user", content: message },
-  ];
-}
-
 function isRetryableGeminiError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const status = (error as { status?: number }).status;
@@ -118,104 +181,63 @@ export async function generateMentorChatReply(
   history: ChatHistoryItem[] = [],
   lang: ChatLanguage = "my"
 ): Promise<ChatReplyResult> {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY || "";
-  const groqApiKey = process.env.GROQ_API_KEY || "";
-  const hfToken = process.env.HF_TOKEN || "";
+  // 0. Try the FastAPI + ChromaDB RAG chatbot first
+  const ragResult = await callExternalRagChat(message);
+  if (ragResult) {
+    return ragResult;
+  }
 
-  if (!apiKey && !groqApiKey && !hfToken) {
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY || "";
+
+  if (!apiKey) {
     throw new Error("GEMINI_API_KEY_MISSING");
   }
 
   const systemInstruction = await buildSystemInstruction(lang);
   let lastError: unknown;
 
-  // 1. Try Gemini models first (with one quick retry on 429/503)
-  if (apiKey) {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const formattedHistory = toGeminiHistory(history);
-    const primaryModel = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
-    const candidateModels =
-      primaryModel === FALLBACK_GEMINI_MODEL
-        ? [primaryModel]
-        : [primaryModel, FALLBACK_GEMINI_MODEL];
+  // 1. Fall back to Gemini API (with one quick retry on 429/503)
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const formattedHistory = toGeminiHistory(history);
+  const primaryModel = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const candidateModels =
+    primaryModel === FALLBACK_GEMINI_MODEL
+      ? [primaryModel]
+      : [primaryModel, FALLBACK_GEMINI_MODEL];
 
-    for (const modelName of candidateModels) {
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try {
-          const model = genAI.getGenerativeModel({
-            model: modelName,
-            systemInstruction,
-          });
+  for (const modelName of candidateModels) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const model = genAI.getGenerativeModel({
+          model: modelName,
+          systemInstruction,
+        });
 
-          const chat = model.startChat({
-            history: formattedHistory,
-            generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 1200,
-            },
-          });
+        const chat = model.startChat({
+          history: formattedHistory,
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 1200,
+          },
+        });
 
-          const result = await chat.sendMessage(message);
-          const reply = result.response.text()?.trim();
+        const result = await chat.sendMessage(message);
+        const reply = result.response.text()?.trim();
 
-          if (reply) {
-            return { reply, model: modelName };
-          }
-          lastError = new Error(`Empty response from ${modelName}`);
-          break;
-        } catch (error) {
-          lastError = error;
-          console.warn(`Gemini chat "${modelName}" attempt ${attempt} failed:`, error);
-          if (attempt === 1 && isRetryableGeminiError(error)) {
-            await new Promise((resolve) => setTimeout(resolve, 1200));
-            continue;
-          }
-          break;
+        if (reply) {
+          return { reply, model: modelName };
         }
+        lastError = new Error(`Empty response from ${modelName}`);
+        break;
+      } catch (error) {
+        lastError = error;
+        console.warn(`Gemini chat "${modelName}" attempt ${attempt} failed:`, error);
+        if (attempt === 1 && isRetryableGeminiError(error)) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          continue;
+        }
+        break;
       }
-    }
-  }
-
-  // 2. Fallback to Groq if configured and Gemini is temporarily rate-limited/unavailable
-  if (groqApiKey) {
-    try {
-      const groq = new Groq({ apiKey: groqApiKey });
-      const completion = await groq.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
-        messages: toOpenAIMessages(systemInstruction, history, message),
-        temperature: 0.7,
-        max_tokens: 1200,
-      });
-      const reply = completion.choices[0]?.message?.content?.trim();
-      if (reply) {
-        return { reply, model: "llama-3.3-70b-versatile" };
-      }
-    } catch (error) {
-      lastError = error;
-      console.warn("Groq chat fallback failed:", error);
-    }
-  }
-
-  // 3. Fallback to Hugging Face Router if configured
-  if (hfToken) {
-    try {
-      const openai = new OpenAI({
-        baseURL: "https://router.huggingface.co/api/router/v1",
-        apiKey: hfToken,
-      });
-      const completion = await openai.chat.completions.create({
-        model: "mistralai/Mistral-Nemo-12B-Instruct-v1",
-        messages: toOpenAIMessages(systemInstruction, history, message),
-        temperature: 0.7,
-        max_tokens: 1200,
-      });
-      const reply = completion.choices[0]?.message?.content?.trim();
-      if (reply) {
-        return { reply, model: "Mistral-Nemo-12B" };
-      }
-    } catch (error) {
-      lastError = error;
-      console.warn("Hugging Face chat fallback failed:", error);
     }
   }
 

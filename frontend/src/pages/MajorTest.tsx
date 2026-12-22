@@ -91,7 +91,7 @@ const FALLBACK_MAJORS = [
     description: "မြို့ပြအင်ဂျင်နီယာဘာသာရပ်သည် လမ်းများ၊ တံတားများ၊ အဆောက်အအုံများနှင့် ဆည်မြောင်းများကဲ့သို့သော အခြေခံအဆောက်အအုံများကို ဒီဇိုင်းဆွဲခြင်း၊ တည်ဆောက်ခြင်းနှင့် ထိန်းသိမ်းခြင်းကို အဓိကသင်ကြားပေးသော ပညာရပ်ဖြစ်သည်။",
     topSkills: ["Structural Analysis", "AutoCAD & Revit", "Project Management", "Geotechnical Engineering"],
     seniorTips: "လက်တွေ့လုပ်ငန်းခွင်ဆင်းရတာ စိတ်ဝင်စားဖို့ကောင်းသလို၊ သီအိုရီပိုင်း တွက်ချက်မှုတွေကိုလည်း အခြေခံပိုင်ပိုင်နိုင်နိုင် လေ့လာထားဖို့ အကြံပြုချင်ပါတယ်။ Site visit တွေ သေချာလိုက်ခဲ့ပါ!",
-    activitiesPhotos: ["/images/civil_engineering_activity.png"],
+    activitiesPhotos: [],
     careerRoadmap: ["Year 1: Foundation of Math & Mechanics", "Year 2: Surveying & Fluid Dynamics", "Year 3: Concrete & Structural Design", "Year 4: Geotechnical & Transport Engineering", "Year 5: Graduation Thesis & Internships"]
   },
   {
@@ -104,7 +104,7 @@ const FALLBACK_MAJORS = [
     description: "ဗိသုကာပညာရပ်သည် အဆောက်အအုံများ၏ အလှအပဆိုင်ရာ ဒီဇိုင်းပုံစံများ ရေးဆွဲခြင်း၊ နေရာလွတ်စီမံခန့်ခွဲမှုနှင့် ရေရှည်တည်တံ့သော ဗိသုကာပညာရပ်များကို ပေါင်းစပ်သင်ယူရသည့် အနုပညာနှင့် သိပ္ပံပညာရပ် ဖြစ်သည်။",
     topSkills: ["3D Modeling", "Spatial Design", "SketchUp & Lumion", "Architectural Drawing"],
     seniorTips: "ဒီဇိုင်းဆွဲတဲ့အခါ တီထွင်ဖန်တီးနိုင်စွမ်းရှိဖို့ လိုသလို ကျောင်းက Studio တွေမှာ သူငယ်ချင်းတွေနဲ့ ညမအိပ်ဘဲ ပရောဂျက်လုပ်ရတဲ့အတွေ့အကြုံက ဘဝတစ်လျှောက်လုံးအတွက် အမှတ်တရဖြစ်စေမှာပါ။",
-    activitiesPhotos: ["/images/architecture_activity.png"],
+    activitiesPhotos: [],
     careerRoadmap: ["Year 1: Architectural Sketching & Forms", "Year 2: History of Architecture & Space Planning", "Year 3: Structural Building Technology", "Year 4: Urban Planning & Landscape Design", "Year 5: Thesis Design Studio"]
   },
   {
@@ -117,7 +117,7 @@ const FALLBACK_MAJORS = [
     description: "ကွန်ပျူတာဟာ့ဒ်ဝဲလ်၊ ဆော့ဖ်ဝဲလ်စနစ်များနှင့် ကွန်ရက်နည်းပညာရပ်များကို ပေါင်းစပ်လေ့လာသည့် ဘာသာရပ်ဖြစ်သည်။ ကျောင်းသားများသည် ဆော့ဖ်ဝဲလ်တည်ဆောက်မှု၊ ဆိုက်ဘာလုံခြုံရေး၊ ဒေတာဘေ့စ်နှင့် ဝဘ်နည်းပညာများကို သင်ယူရသည်။",
     topSkills: ["Web Development", "Data Structures & Algorithms", "Database Management", "Embedded Systems"],
     seniorTips: "ပရိုဂရမ်းမင်းကို စာအုပ်ထဲကတင်မကဘဲ လက်တွေ့ project တွေ ကိုယ်တိုင်ရေးကြည့်ဖို့ တိုက်တွန်းချင်ပါတယ်။ Github သုံးတတ်အောင် စောစောလေ့လာထားပါ။",
-    activitiesPhotos: ["/images/tech_lab_activity.png"],
+    activitiesPhotos: [],
     careerRoadmap: ["Year 1: Introduction to Programming (Python/C++)", "Year 2: Data Structures & OOP", "Year 3: Operating Systems & Computer Networks", "Year 4: Software Engineering & Cybersecurity", "Year 5: Final Year Capstone Project"]
   },
   {
@@ -130,7 +130,7 @@ const FALLBACK_MAJORS = [
     description: "အီလက်ထရောနစ်ပတ်လမ်းများ၊ ဆီမီးကွန်ဒက်တာကိရိယာများ၊ အချက်ပြလှိုင်းများခွဲခြမ်းစိတ်ဖြာမှုနှင့် မြှုပ်နှံစနစ်များ (Embedded Systems) ကို အဓိကထားလေ့လာသော နည်းပညာရပ်ဖြစ်သည်။",
     topSkills: ["Circuit Design", "Embedded Systems", "PCB Design", "Microcontrollers"],
     seniorTips: "Arduino သို့မဟုတ် Raspberry Pi နဲ့ ကိုယ်တိုင် အိမ်မှာ hardware ပရောဂျက်လေးတွေ လုပ်ကြည့်ပါ။ Circuit design ဆွဲတတ်ဖို့ အရမ်းအရေးကြီးပါတယ်။",
-    activitiesPhotos: ["/images/tech_lab_activity.png"],
+    activitiesPhotos: [],
     careerRoadmap: ["Year 1: Basic Electrical Circuits", "Year 2: Analog & Digital Electronics", "Year 3: Microprocessor Systems", "Year 4: Signal Processing & VLSI Design", "Year 5: Embedded Systems Capstone Project"]
   },
   {
@@ -143,7 +143,7 @@ const FALLBACK_MAJORS = [
     description: "လျှပ်စစ်စွမ်းအားထုတ်လုပ်ခြင်း၊ ပို့လွှတ်ခြင်း၊ ဖြန့်ဖြူးခြင်းနှင့် လျှပ်စစ်ဓာတ်အားစနစ်များ ဘေးကင်းလုံခြုံမှုရှိစေရန် ထိန်းချုပ်ခြင်းဆိုင်ရာ နည်းပညာရပ်များကို သင်ယူရသော ဘာသာရပ် ဖြစ်သည်။",
     topSkills: ["Power Grid Analysis", "Electrical Safety", "Power Electronics", "Renewable Energy"],
     seniorTips: "High voltage စနစ်တွေနဲ့ အလုပ်လုပ်ရမှာဖြစ်လို့ Safety protocol တွေကို စနစ်တကျ သင်ယူထားဖို့ လိုအပ်ပါတယ်။ လျှပ်စစ်ဓာတ်အားပေးစက်ရုံ လေ့လာရေးခရီးစဉ်တွေကို မလွတ်တမ်းလိုက်ပါ။",
-    activitiesPhotos: ["/images/tech_lab_activity.png"],
+    activitiesPhotos: [],
     careerRoadmap: ["Year 1: Electrical Fundamentals", "Year 2: AC/DC Machines & Power Systems", "Year 3: High Voltage Engineering", "Year 4: Renewable Power Integration", "Year 5: Power Transmission Thesis"]
   },
   {
@@ -156,7 +156,7 @@ const FALLBACK_MAJORS = [
     description: "စက်ပစ္စည်းကိရိယာများနှင့် အပူစွမ်းအင်သုံးစနစ်များ၏ ဒီဇိုင်း၊ ထုတ်လုပ်မှုနှင့် ထိန်းသိမ်းမှုတို့ကို အဓိကထားသည့် အကျယ်ပြန့်ဆုံးသော နယ်ပယ်တစ်ခု ဖြစ်သည်။",
     topSkills: ["SolidWorks & CAD", "Thermodynamics", "Fluid Mechanics", "Machine Design"],
     seniorTips: "Physics နဲ့ Math အခြေခံ ကောင်းဖို့လိုပါတယ်။ လက်တွေ့ ကားအင်ဂျင်တွေ၊ စက်ရုံတွေမှာ စက်ပစ္စည်းတွေ ဘယ်လိုအလုပ်လုပ်လဲဆိုတာကို သေချာလေ့လာဆန်းစစ်ပါ။",
-    activitiesPhotos: ["/images/civil_engineering_activity.png"],
+    activitiesPhotos: [],
     careerRoadmap: ["Year 1: Engineering Graphics & CAD", "Year 2: Mechanics of Materials & Fluid Dynamics", "Year 3: Machine Element Design", "Year 4: HVAC & Control Systems", "Year 5: Mechanical Design Thesis"]
   },
   {
@@ -169,7 +169,7 @@ const FALLBACK_MAJORS = [
     description: "စက်မှုအင်ဂျင်နီယာပညာ၊ အီလက်ထရောနစ်နှင့် ကွန်ပျူတာထိန်းချုပ်မှုစနစ်များကို ပေါင်းစပ်ထားသော စက်ရုပ်နည်းပညာနှင့် အလိုအလျောက်ထိန်းချုပ်မှုစနစ်များဆိုင်ရာ ဆန်းသစ်တီထွင်မှုဘာသာရပ် ဖြစ်သည်။",
     topSkills: ["Robotics & Automation", "PLC Programming", "Control Systems", "Sensor Technology"],
     seniorTips: "Hardware နဲ့ Software နှီးနွှယ်နေတဲ့ ဘာသာရပ်ဖြစ်လို့ နှစ်ခုစလုံးကို ဟန်ချက်ညီညီ လေ့လာပါ။ Robot တွေ ကိုယ်တိုင် တည်ဆောက်ပြီး စမ်းသပ်ကြည့်ပါ။",
-    activitiesPhotos: ["/images/tech_lab_activity.png"],
+    activitiesPhotos: [],
     careerRoadmap: ["Year 1: Basic Electronics & Mechanical CAD", "Year 2: Digital Systems & Microcontrollers", "Year 3: Sensors and Actuators & Dynamics", "Year 4: Robotics & Automation (PLC)", "Year 5: Robotic Prototype Graduation Project"]
   }
 ];
@@ -333,6 +333,8 @@ interface MatchmakingResults {
   ineligible: BackendMajor[];
   aiInsight?: string;
   alternativeGuidance?: AlternativeGuidance;
+  topCategoryKey?: string;
+  tiedCategories?: string[];
   referenceYear?: string;
   university?: string;
 }
@@ -583,9 +585,14 @@ export default function MajorTest() {
   // Local fallback matchmaking results if backend API fails
   let resultsToDisplay = effectiveBackendResults;
   if (!resultsToDisplay && effectiveQuizScores) {
-    const rawTopCategory = Object.keys(effectiveQuizScores).reduce((a, b) => 
-      (effectiveQuizScores[a as keyof typeof effectiveQuizScores] ?? 0) > (effectiveQuizScores[b as keyof typeof effectiveQuizScores] ?? 0) ? a : b
+    const scoreKeys = Object.keys(effectiveQuizScores);
+    const maxScore = Math.max(
+      ...scoreKeys.map((k) => effectiveQuizScores[k as keyof typeof effectiveQuizScores] ?? 0)
     );
+    const tiedCategories = scoreKeys.filter(
+      (k) => (effectiveQuizScores[k as keyof typeof effectiveQuizScores] ?? 0) === maxScore
+    );
+    const rawTopCategory = tiedCategories[0] || "TECH";
 
     const categoryMap: { [key: string]: string } = {
       "TECH": "Tech & Electronics",
@@ -594,7 +601,7 @@ export default function MajorTest() {
       "ENERGY": "Process & Energy"
     };
 
-    const topCategory = categoryMap[rawTopCategory] || rawTopCategory;
+    const topCategories = new Set(tiedCategories.map((key) => categoryMap[key] || key));
 
     const matches = FALLBACK_MAJORS.map((major) => {
       const latestCutoff: CutoffSummary = {
@@ -608,7 +615,7 @@ export default function MajorTest() {
         scoreToDisplay,
         major.cutoffMark
       );
-      const isRecommended = major.category === topCategory;
+      const isRecommended = topCategories.has(major.category);
       return {
         ...major,
         isEligible,
@@ -626,10 +633,17 @@ export default function MajorTest() {
       otherEligible: matches.filter((m) => m.isEligible && !m.isRecommended),
       ineligible: matches.filter((m) => !m.isEligible),
       alternativeGuidance: buildAlternativeGuidance(scoreToDisplay, matches, DEFAULT_REFERENCE_YEAR),
+      topCategoryKey: rawTopCategory,
+      tiedCategories,
       referenceYear: DEFAULT_REFERENCE_YEAR,
       university: DEFAULT_UNIVERSITY,
     };
   }
+
+  const resolvedTopCategoryKey = (resultsToDisplay?.topCategoryKey || topResult?.category) as
+    | keyof typeof MATCH_INFO
+    | undefined;
+  const resolvedMatchedData = resolvedTopCategoryKey ? MATCH_INFO[resolvedTopCategoryKey] : matchedData;
 
   const displayReferenceYear = resultsToDisplay?.referenceYear || DEFAULT_REFERENCE_YEAR;
   const displayUniversity = resultsToDisplay?.university || DEFAULT_UNIVERSITY;
@@ -692,7 +706,19 @@ export default function MajorTest() {
                   {t.test.statInterest}
                 </span>
                 <span className="text-lg font-black text-slate-800 line-clamp-1">
-                  {topResult ? (lang === "en" ? topResult.category : matchedData?.title || t.test.none) : t.test.none}
+                  {resultsToDisplay?.tiedCategories && resultsToDisplay.tiedCategories.length > 1
+                    ? resultsToDisplay.tiedCategories
+                        .map((key) =>
+                          lang === "en"
+                            ? key
+                            : MATCH_INFO[key as keyof typeof MATCH_INFO]?.title || key
+                        )
+                        .join(" • ")
+                    : resolvedTopCategoryKey
+                      ? lang === "en"
+                        ? resolvedTopCategoryKey
+                        : resolvedMatchedData?.title || t.test.none
+                      : t.test.none}
                 </span>
               </div>
             </div>

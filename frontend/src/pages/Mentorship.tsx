@@ -9,10 +9,6 @@ import {
   Copy,
   Check,
   ArrowDown,
-  Compass,
-  GraduationCap,
-  Building2,
-  HardHat,
 } from "lucide-react";
 import { usePreferences } from "@/contexts/PreferencesContext";
 
@@ -26,72 +22,8 @@ interface ChatMessage {
   isFallback?: boolean;
 }
 
-interface StarterPrompt {
-  label: string;
-  prompt: string;
-  icon: "civil" | "score" | "it" | "compare";
-  tint: string;
-}
-
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 const MAX_MESSAGE_LENGTH = 2000;
-
-const STARTER_PROMPTS: StarterPrompt[] = [
-  {
-    label: "Civil (279) နဲ့ ME (246) ကွာခြားချက်",
-    prompt: "Civil (279) နဲ့ ME (246) ဘာကွာလဲ? ဝါသနာတူရင် ဘယ်လိုရွေးသင့်လဲ?",
-    icon: "civil",
-    tint: "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100/70 hover:border-amber-300",
-  },
-  {
-    label: "EMCP 255 ဆို ဘယ်မေဂျာ ရနိုင်လဲ?",
-    prompt: "ငါ့ EMCP ရမှတ် 255 ဆို TU (မှော်ဘီ) မှာ ဘယ်မေဂျာတွေ ရနိုင်မလဲ?",
-    icon: "score",
-    tint: "bg-green-50 border-green-200 text-green-700 hover:bg-green-100/70 hover:border-green-300",
-  },
-  {
-    label: "Architecture နဲ့ Civil ရွေးချယ်မှု",
-    prompt: "Architecture (275) နဲ့ Civil (279) ဘာကွာလဲ? ဘယ်လိုလူမျိုးနဲ့ ပိုကိုက်လဲ?",
-    icon: "it",
-    tint: "bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100/70 hover:border-blue-300",
-  },
-  {
-    label: "မေဂျာ ၇ ခုလုံး အလုပ်အကိုင်",
-    prompt: "TU (မှော်ဘီ) မေဂျာ ၇ ခုလုံး (CE, ARCHI, CEIT, EC, EP, ME, MC) ရဲ့ အဓိက အလုပ်အကိုင်လမ်းကြောင်းတွေ အကျဉ်းချုပ်ပြောပြပါ",
-    icon: "compare",
-    tint: "bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100/70 hover:border-purple-300",
-  },
-];
-
-const STARTER_PROMPTS_BY_LANG: Record<"my" | "en", StarterPrompt[]> = {
-  my: STARTER_PROMPTS,
-  en: [
-    {
-      label: "Civil (279) vs ME (246)",
-      prompt: "What is the difference between Civil Engineering (279) and Mechanical Engineering (246)?",
-      icon: "civil",
-      tint: "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100/70 hover:border-amber-300",
-    },
-    {
-      label: "Which majors fit EMCP 255?",
-      prompt: "With an EMCP score of 255, which majors at TU (Hmawbi) could I consider?",
-      icon: "score",
-      tint: "bg-green-50 border-green-200 text-green-700 hover:bg-green-100/70 hover:border-green-300",
-    },
-    {
-      label: "Architecture vs Civil",
-      prompt: "How do Architecture (275) and Civil Engineering (279) differ? Who fits each best?",
-      icon: "it",
-      tint: "bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100/70 hover:border-blue-300",
-    },
-    {
-      label: "Careers for all 7 majors",
-      prompt: "Give a brief overview of career paths for all 7 TU (Hmawbi) majors (CE, ARCHI, CEIT, EC, EP, ME, MC).",
-      icon: "compare",
-      tint: "bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100/70 hover:border-purple-300",
-    },
-  ],
-};
 
 const QUICK_CHIPS_BY_LANG: Record<"my" | "en", string[]> = {
   my: [
@@ -254,19 +186,6 @@ function FormattedMessageText({ text, isUser }: { text: string; isUser: boolean 
   );
 }
 
-function StarterIcon({ type }: { type: StarterPrompt["icon"] }) {
-  switch (type) {
-    case "civil":
-      return <HardHat className="size-4 shrink-0" />;
-    case "score":
-      return <GraduationCap className="size-4 shrink-0" />;
-    case "it":
-      return <Building2 className="size-4 shrink-0" />;
-    case "compare":
-      return <Compass className="size-4 shrink-0" />;
-  }
-}
-
 // ─── Framer Motion Variants ───────────────────────────────────────────────────
 
 const msgVariants: Variants = {
@@ -281,11 +200,10 @@ export default function Mentorship() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [activeModel, setActiveModel] = useState<string>("gemini-3.8-flash");
+  const [activeModel, setActiveModel] = useState<string>("TU RAG Chatbot");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
 
-  const starterPrompts = STARTER_PROMPTS_BY_LANG[lang];
   const quickChips = QUICK_CHIPS_BY_LANG[lang];
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -483,41 +401,11 @@ export default function Mentorship() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
-                className="my-auto flex flex-col items-center text-center max-w-2xl mx-auto py-4 gap-6"
+                className="my-auto flex flex-col items-center justify-center text-center max-w-2xl mx-auto px-4"
               >
-                <div className="w-16 h-16 rounded-3xl bg-green-100 border-2 border-green-300 text-green-600 flex items-center justify-center shadow-[0_5px_0_#86efac]">
-                  <Bot className="size-9" strokeWidth={2.2} />
-                </div>
-
-                <div className="space-y-2">
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                    {t.chat.welcomeTitle}
-                  </h2>
-                  <p className="text-xs sm:text-sm font-bold text-slate-500 max-w-md mx-auto leading-relaxed">
-                    {t.chat.welcomeDesc}
-                  </p>
-                </div>
-
-                {/* Starter Prompt Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full text-left">
-                  {starterPrompts.map((item) => (
-                    <motion.button
-                      key={item.label}
-                      type="button"
-                      whileHover={{ y: -2 }}
-                      whileTap={{ y: 1 }}
-                      onClick={() => void sendMessage(item.prompt)}
-                      className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3 shadow-[0_3px_0_rgba(15,23,42,0.06)] ${item.tint}`}
-                    >
-                      <div className="mt-0.5 p-1.5 rounded-xl bg-white/80 border border-current/20">
-                        <StarterIcon type={item.icon} />
-                      </div>
-                      <span className="text-xs sm:text-sm font-black leading-snug">
-                        {item.label}
-                      </span>
-                    </motion.button>
-                  ))}
-                </div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                  {t.chat.welcomeTitle}
+                </h2>
               </motion.div>
             ) : (
               <div className="space-y-5 max-w-3xl w-full mx-auto">

@@ -1,6 +1,4 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import OpenAI from "openai";
-import { Groq } from "groq-sdk";
 import {
   DEFAULT_ACADEMIC_YEAR,
   DEFAULT_UNIVERSITY,
@@ -183,32 +181,17 @@ const genAI = new GoogleGenerativeAI(apiKey);
 const geminiModelName = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const model = genAI.getGenerativeModel({ model: geminiModelName });
 
-const hfToken = process.env.HF_TOKEN || "";
-const openai = hfToken
-  ? new OpenAI({
-      baseURL: "https://router.huggingface.co/api/router/v1",
-      apiKey: hfToken,
-    })
-  : null;
-
-const groqApiKey = process.env.GROQ_API_KEY || "";
-const groq = groqApiKey
-  ? new Groq({
-      apiKey: groqApiKey,
-    })
-  : null;
-
 export async function calculateMatch(totalScore: number, quizScores: QuizScores) {
   const majors = await getAllFormattedMajors();
 
-  // ၁။ အများဆုံး ဝါသနာ (Top Category) ကို ရှာမည်
+  // ၁။ အများဆုံး ဝါသနာ (Top Category) ကို ရှာမည် (tie ဖြစ်ပါက ပထမဆုံး key ကို ဦးစားပေးပြီး frontend sort() နဲ့ တစ်ထပ်တည်း ကိုက်ညီစေမည်)
   const scoreKeys = Object.keys(quizScores);
   if (scoreKeys.length === 0) {
     throw new Error("quizScores must not be empty");
   }
-  const rawTopCategory = scoreKeys.reduce((a, b) =>
-    (quizScores[a] ?? 0) > (quizScores[b] ?? 0) ? a : b
-  );
+  const maxCategoryScore = Math.max(...scoreKeys.map((k) => quizScores[k] ?? 0));
+  const tiedTopCategories = scoreKeys.filter((k) => (quizScores[k] ?? 0) === maxCategoryScore);
+  const rawTopCategory = tiedTopCategories[0]!;
 
   const categoryMap: { [key: string]: string } = {
     "TECH": "Tech & Electronics",
@@ -217,7 +200,8 @@ export async function calculateMatch(totalScore: number, quizScores: QuizScores)
     "ENERGY": "Process & Energy"
   };
 
-  const topCategory = categoryMap[rawTopCategory] || rawTopCategory;
+  const topCategories = new Set(tiedTopCategories.map((key) => categoryMap[key] || key));
+  const topCategory = [...topCategories].join(", ");
 
   // ၃။ Logic တွက်ချက်မည် (နှစ်စဉ်ပြောင်းလဲနိုင်သဖြင့် SAFE / BORDERLINE / STRETCH ၃ ဆင့် ခွဲခြားမည်)
   const matches = majors.map((major) => {
@@ -225,7 +209,7 @@ export async function calculateMatch(totalScore: number, quizScores: QuizScores)
       totalScore,
       major.latestCutoff.cutoffMark
     );
-    const isRecommended = major.category === topCategory;
+    const isRecommended = topCategories.has(major.category);
 
     return {
       ...major,
@@ -275,56 +259,8 @@ Rules:
 4. Use appropriate emojis like 🥳, 🚀, 🎓, or 💡.
 5. ${alternativeGuidance.hasMissedInterest ? "Empathetically acknowledge that their score is currently lower than last year's cutoff for their preferred major(s), and encourage them to explore the similar recommended alternative(s) while reminding them cutoffs can shift each year." : "Focus on the student's top interest and potential career path."}`;
 
-  // 1. Try Groq first
-  if (groq && groqApiKey) {
-    try {
-      console.log("Attempting Groq API call...");
-      const chatCompletion = await groq.chat.completions.create({
-        messages: [
-          { role: "system", content: "You are a friendly and encouraging Senior Campus Guide welcoming a University Freshman. Respond in English only." },
-          { role: "user", content: prompt }
-        ],
-        model: "llama-3.3-70b-versatile",
-        temperature: 0.7,
-        max_tokens: 1024,
-      });
-      const responseText = chatCompletion.choices[0]?.message?.content?.trim();
-      if (responseText) {
-        aiInsight = responseText;
-        console.log("Groq API status: SUCCESS");
-        console.log("Groq API call succeeded.");
-      }
-    } catch (error) {
-      console.log("Groq API status: FAILED", error);
-      console.error("Groq API Error:", error);
-    }
-  }
-
-  // 2. Try Hugging Face second
-  if (!aiInsight && openai && hfToken) {
-    try {
-      console.log("Attempting Hugging Face API call...");
-      const completion = await openai.chat.completions.create({
-        model: "mistralai/Mistral-Nemo-12B-Instruct-v1",
-        messages: [
-          { role: "system", content: "You are a friendly and encouraging Senior Campus Guide welcoming a University Freshman. Respond in English only." },
-          { role: "user", content: prompt }
-        ],
-        max_tokens: 1024,
-        temperature: 0.7,
-      });
-      const responseText = completion.choices[0]?.message?.content?.trim();
-      if (responseText) {
-        aiInsight = responseText;
-        console.log("Hugging Face API call succeeded.");
-      }
-    } catch (error) {
-      console.error("Hugging Face API Error:", error);
-    }
-  }
-
-  // 3. Fall back to Gemini if others failed or were not configured
-  if (!aiInsight && apiKey) {
+  // Generate AI insight with Gemini API
+  if (apiKey) {
     try {
       console.log("Attempting Gemini API call...");
       let attempts = 0;
@@ -388,6 +324,8 @@ Rules:
     ineligible,
     aiInsight,
     alternativeGuidance,
+    topCategoryKey: rawTopCategory,
+    tiedCategories: tiedTopCategories,
     referenceYear,
     university,
     margins: {

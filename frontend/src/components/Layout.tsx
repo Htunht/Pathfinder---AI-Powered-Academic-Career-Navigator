@@ -20,10 +20,12 @@ import { usePreferences } from "@/contexts/PreferencesContext";
 export default function Layout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [avatarFailedSrc, setAvatarFailedSrc] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const { data: session } = authClient.useSession();
   const user = session?.user;
+  const showAvatarImage = Boolean(user?.image) && avatarFailedSrc !== user?.image;
 
   const { theme, toggleTheme, lang, toggleLang, t } = usePreferences();
 
@@ -113,9 +115,19 @@ export default function Layout() {
                 <div className="relative">
                   <button
                     onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                    className="flex items-center justify-center w-9 h-9 rounded-full bg-green-100 border-2 border-green-500 text-green-700 font-bold text-sm cursor-pointer select-none transition-all duration-300"
+                    className="flex items-center justify-center w-9 h-9 rounded-full bg-green-100 border-2 border-green-500 text-green-700 font-bold text-sm cursor-pointer select-none transition-all duration-300 overflow-hidden"
                   >
-                    {(user.name || user.email || "U").charAt(0).toUpperCase()}
+                    {showAvatarImage && user.image ? (
+                      <img
+                        src={user.image}
+                        alt={user.name || user.email || "User"}
+                        referrerPolicy="no-referrer"
+                        onError={() => setAvatarFailedSrc(user.image ?? null)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      (user.name || user.email || "U").charAt(0).toUpperCase()
+                    )}
                   </button>
                   {profileDropdownOpen && (
                     <div className="absolute right-0 mt-2 w-48 rounded-2xl border-2 border-slate-200 bg-white p-2 shadow-[0_6px_0_#cbd5e1] animate-in fade-in slide-in-from-top-2 duration-200">

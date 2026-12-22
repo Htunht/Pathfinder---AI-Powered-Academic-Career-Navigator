@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { SignupForm } from "@/pages/auth/signup-form";
-import { Compass, Languages, Moon, Sun } from "lucide-react";
+import { ArrowLeft, Compass, Languages, Moon, Sun } from "lucide-react";
 import { usePreferences } from "@/contexts/PreferencesContext";
 
 export default function SignupPage() {
@@ -8,6 +8,16 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-6 relative">
+      <Link
+        to="/"
+        className="fixed top-4 left-4 z-20 flex items-center gap-1.5 px-3 h-9 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-green-600 text-xs font-black shadow-[0_2px_0_#cbd5e1] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer"
+        aria-label={t.auth.backHome}
+        title={t.auth.backHome}
+      >
+        <ArrowLeft className="size-4" />
+        <span className="hidden sm:inline">{t.auth.backHome}</span>
+      </Link>
+
       <div className="fixed top-4 right-4 flex items-center gap-2 z-20">
         <button
           type="button"
